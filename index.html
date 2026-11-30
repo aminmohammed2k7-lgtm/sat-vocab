@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SAT Vocab Flashcards</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #121212;
+  color: #e0e0e0;
+  min-height: 100vh;
+  padding: 12px;
+  padding-bottom: 20px;
+}
+h1 { text-align: center; font-size: 1.6rem; margin: 8px 0 4px; }
+.progress-container {
+  width: 100%;
+  background: #333;
+  border-radius: 8px;
+  height: 22px;
+  margin: 8px 0 16px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #4caf50, #8bc34a);
+  width: 0%;
+  transition: width 0.3s;
+  text-align: center;
+  line-height: 22px;
+  font-size: 0.75rem;
+  color: #000;
+  font-weight: bold;
+}
+#progtext { text-align: center; font-size: 0.9rem; margin-bottom: 12px; color: #aaa; }
+.menu { display: flex; flex-direction: column; gap: 12px; max-width: 500px; margin: 0 auto; }
+button, .btn {
+  background: #1e88e5;
+  color: white;
+  border: none;
+  padding: 16px 12px;
+  font-size: 1.15rem;
+  border-radius: 10px;
+  cursor: pointer;
+  width: 100%;
+  font-weight: 500;
+}
+button:active, .btn:active { background: #1565c0; }
+button.secondary { background: #424242; }
+button.danger { background: #c62828; }
+button.success { background: #2e7d32; }
+.day-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.screen { display: none; }
+.screen.active { display: block; }
+.card-container {
+  max-width: 500px;
+  margin: 20px auto;
+  perspective: 1000px;
+}
+.card {
+  background: #1e1e1e;
+  border-radius: 16px;
+  min-height: 280px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  position: relative;
+  transition: transform 0.4s;
+}
+.card.flipped .front { display: none; }
+.card.flipped .back { display: flex; }
+.front, .back {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+}
+.back { display: none; }
+.word { font-size: 2.2rem; font-weight: 600; line-height: 1.2; word-break: break-word; }
+.pos { font-size: 0.95rem; color: #888; margin-top: 6px; font-style: italic; }
+.meaning { font-size: 1.5rem; line-height: 1.35; }
+.sense { font-size: 1.05rem; color: #aaa; margin-top: 14px; font-style: italic; line-height: 1.3; }
+.hint { font-size: 0.85rem; color: #888; margin-top: 12px; }
+.buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  max-width: 500px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.buttons button { flex: 1; padding: 18px; font-size: 1.2rem; }
+#session-info { text-align: center; margin: 8px 0; color: #aaa; font-size: 0.95rem; }
+input[type="text"], textarea {
+  width: 100%;
+  max-width: 400px;
+  padding: 14px;
+  font-size: 1.1rem;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #222;
+  color: #eee;
+  margin: 12px auto;
+  display: block;
+}
+textarea { min-height: 80px; font-family: monospace; font-size: 0.85rem; }
+.choices { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.choice {
+  background: #2a2a2a;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  text-align: left;
+  border: 2px solid transparent;
+}
+.choice.correct { border-color: #4caf50; background: #1b5e20; }
+.choice.wrong { border-color: #f44336; background: #b71c1c; }
+.score { text-align: center; font-size: 1.8rem; margin: 20px 0; }
+.weak-list { max-height: 60vh; overflow-y: auto; }
+.weak-item {
+  background: #1e1e1e;
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.weak-item:active { background: #333; }
+.quiz-len { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+.quiz-len button { width: auto; flex: 1; min-width: 70px; padding: 12px; }
+footer { text-align: center; font-size: 0.75rem; color: #555; margin-top: 30px; }
+
+#toast {
+  display: none;
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 8px;
+  z-index: 99;
+  max-width: 90%;
+  text-align: center;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+}
+.sync-card {
+  background: #1e1e1e;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 4px;
+  text-align: left;
+}
+.sync-card h2 { font-size: 1.15rem; margin-bottom: 4px; font-weight: 600; }
+.sync-card .sub { color: #aaa; font-size: 0.9rem; margin: 6px 0; font-weight: 400; }
+.sync-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.sync-row input {
+  flex: 1;
+  min-width: 140px;
+  margin: 0;
+  max-width: none;
+  padding: 12px;
+  font-size: 1rem;
+}
+.sync-row button { width: auto; flex: 0 0 auto; padding: 12px 16px; font-size: 1rem; }
+.bank-links { text-align: center; margin-top: 8px; font-size: 0.9rem; }
+.bank-links a { color: #90caf9; text-decoration: none; margin: 0 8px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>SAT Vocab Flashcards</h1>
+  <div class="progress-container"><div class="progress-bar" id="bar"></div></div>
+  <div id="progtext">0/170 mastered</div>
+
+  <!-- MENU -->
+  <div id="menu" class="screen active">
+    <div class="menu">
+      <button class="success" onclick="startToday()">Today (new + due + weak)</button>
+      <p style="text-align:center;color:#aaa;margin:4px 0 0;">Or pick a day (new set + previous missed)</p>
+      <div class="day-grid" id="day-buttons"></div>
+      <button onclick="startMode('reverse')">Reverse Mode (meaning → word)</button>
+      <button onclick="showQuizMenu()">Quiz Mode (4 choices)</button>
+      <button onclick="startSimilar()">Similar Words Quiz</button>
+      <button onclick="showWeak()">Weak Words (missed ≥1)</button>
+      <button class="secondary" onclick="showExport()">Export / Import Progress</button>
+      <button class="danger" onclick="confirmReset()">Reset Progress</button>
+      <div id="sync-card" class="sync-card"></div>
+      <div class="bank-links"><a href="https://bbqbrw.vercel.app" target="_blank" rel="noopener">English bank</a> · <a href="https://bbqbma.vercel.app" target="_blank" rel="noopener">Math bank</a></div>
+    </div>
+  </div>
+
+  <!-- STUDY -->
+  <div id="study" class="screen">
+    <div id="session-info"></div>
+    <div class="card-container">
+      <div class="card" id="card" onclick="flipCard()">
+        <div class="front">
+          <div class="word" id="front-text"></div>
+          <div class="pos" id="front-pos"></div>
+          <div class="hint">tap to flip</div>
+        </div>
+        <div class="back">
+          <div class="meaning" id="back-meaning"></div>
+          <div class="sense" id="back-sense"></div>
+        </div>
+      </div>
+    </div>
+    <div class="buttons">
+      <button class="success" onclick="answer(true)">Knew it</button>
+      <button class="danger" onclick="answer(false)">Missed it</button>
+    </div>
+    <button class="secondary" style="margin-top:12px;max-width:500px;margin-left:auto;margin-right:auto;display:block;" onclick="endSession()">End Session</button>
+  </div>
+
+  <!-- REVERSE -->
+  <div id="reverse" class="screen">
+    <div id="rev-info"></div>
+    <div class="card-container">
+      <div class="card" id="rev-card">
+        <div class="meaning" id="rev-meaning" style="font-size:1.55rem;"></div>
+        <div class="sense" id="rev-sense"></div>
+        <div class="hint">type the word below</div>
+      </div>
+    </div>
+    <input type="text" id="rev-input" placeholder="Type the word..." autocomplete="off" autocapitalize="off">
+    <div class="buttons">
+      <button onclick="checkReverse()">Check</button>
+      <button class="secondary" onclick="showReverseChoices()">Show choices</button>
+    </div>
+    <div id="rev-choices" class="choices" style="max-width:500px;margin:12px auto;"></div>
+    <div id="rev-result" style="text-align:center;margin-top:10px;font-size:1.2rem;"></div>
+    <button class="secondary" style="margin-top:16px;max-width:500px;margin-left:auto;margin-right:auto;display:block;" onclick="endSession()">Back to Menu</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz" class="screen">
+    <div id="quiz-info"></div>
+    <div class="card-container">
+      <div class="card">
+        <div class="word" id="quiz-word" style="font-size:1.9rem;"></div>
+        <div class="pos" id="quiz-pos"></div>
+      </div>
+    </div>
+    <div id="quiz-choices" class="choices" style="max-width:500px;margin:16px auto;"></div>
+    <div id="quiz-score" class="score" style="display:none;"></div>
+    <button class="secondary" style="margin-top:16px;max-width:500px;margin-left:auto;margin-right:auto;display:block;" onclick="endSession()">Back to Menu</button>
+  </div>
+
+  <!-- QUIZ LENGTH MENU -->
+  <div id="quizmenu" class="screen">
+    <h2 style="text-align:center;margin-bottom:16px;">Quiz length</h2>
+    <div class="quiz-len">
+      <button onclick="startQuiz(10)">10</button>
+      <button onclick="startQuiz(25)">25</button>
+      <button onclick="startQuiz(50)">50</button>
+      <button onclick="startQuiz(170)">All 170</button>
+    </div>
+    <p style="text-align:center;color:#aaa;margin:12px 0;">Wrong answers come from words with the same part of speech.</p>
+    <button class="secondary" onclick="showMenu()">Back</button>
+  </div>
+
+  <!-- SIMILAR -->
+  <div id="similar" class="screen">
+    <div id="sim-info"></div>
+    <div class="card-container">
+      <div class="card">
+        <div class="meaning" id="sim-prompt" style="font-size:1.45rem;"></div>
+      </div>
+    </div>
+    <div id="sim-choices" class="choices" style="max-width:500px;margin:16px auto;"></div>
+    <div id="sim-score" class="score" style="display:none;"></div>
+    <button class="secondary" style="margin-top:16px;max-width:500px;margin-left:auto;margin-right:auto;display:block;" onclick="endSession()">Back to Menu</button>
+  </div>
+
+  <!-- WEAK -->
+  <div id="weak" class="screen">
+    <h2 style="text-align:center;margin-bottom:12px;">Weak Words</h2>
+    <div id="weak-list" class="weak-list"></div>
+    <button style="margin-top:16px;" onclick="drillWeak()">Drill All Weak Words</button>
+    <button class="secondary" style="margin-top:8px;" onclick="showMenu()">Back</button>
+  </div>
+
+  <!-- EXPORT -->
+  <div id="export" class="screen">
+    <h2 style="text-align:center;margin-bottom:12px;">Export / Import Progress</h2>
+    <p style="text-align:center;color:#aaa;margin-bottom:8px;">Copy the code below to back up. Paste a code to restore.</p>
+    <textarea id="export-code" readonly></textarea>
+    <button onclick="copyExport()">Copy Code</button>
+    <textarea id="import-code" placeholder="Paste progress code here..."></textarea>
+    <button onclick="doImport()">Import</button>
+    <button class="secondary" style="margin-top:12px;" onclick="showMenu()">Back</button>
+  </div>
+</div>
+<div id="toast"></div>
+<footer>All 170 words, meanings &amp; senses from your PDF · works offline · optional cloud sync</footer>
+
+<script>
+const WORDS = [
+{w:"abiding",pos:"adj.",cat:"adj",m:"lasting; enduring",s:"a permanent place in memory"},
+{w:"accommodates",pos:"v.",cat:"v",m:"makes room for; adapts to",s:"design that allows for future change"},
+{w:"adaptability",pos:"n.",cat:"n",m:"ability to adjust to new conditions",s:"goats surviving in harsh environments"},
+{w:"adept at",pos:"adj. phr.",cat:"adj",m:"highly skilled at",s:"skilled in understanding advanced ideas"},
+{w:"adhered to",pos:"v. phr.",cat:"v",m:"stuck to; followed closely",s:"an artist sticking to traditional methods"},
+{w:"admonitions",pos:"n.",cat:"n",m:"warnings; firm cautions",s:"stories that caution about misusing power"},
+{w:"affected",pos:"v.",cat:"v",m:"moved emotionally; influenced",s:"\"struck\" by a sight = moved by it"},
+{w:"aligns with",pos:"v. phr.",cat:"v",m:"matches; agrees with",s:"stories that match real distributions"},
+{w:"ambiguous",pos:"adj.",cat:"adj",m:"open to more than one meaning",s:"flagged activity that is unclear"},
+{w:"amenable",pos:"adj.",cat:"adj",m:"open and responsive to something",s:"soil that responds well to treatment"},
+{w:"anomalous",pos:"adj.",cat:"adj",m:"deviating from what is normal",s:"a data point that doesn't fit"},
+{w:"apparent",pos:"adj.",cat:"adj",m:"clearly visible; obvious",s:"influence that is easy to see"},
+{w:"assert",pos:"v.",cat:"v",m:"state or defend firmly",s:"a king making his claim to the throne"},
+{w:"attributed to",pos:"v. phr.",cat:"v",m:"credited as the cause of",s:"a longer period explained by a cause"},
+{w:"auditable",pos:"adj.",cat:"adj",m:"able to be checked and verified",s:"claims that can be tested against records"},
+{w:"austere",pos:"adj.",cat:"adj",m:"plain, severe, without decoration",s:"a bare, minimalist design"},
+{w:"beneficiary",pos:"n.",cat:"n",m:"one who gains from something",s:"a later city gaining from earlier advances"},
+{w:"calculation",pos:"n.",cat:"n",m:"careful planning for advantage",s:"\"consideration\" in a man who poses for effect"},
+{w:"catalyst of",pos:"n. phr.",cat:"n",m:"something that triggers change",s:"fiction that sparks real inventions"},
+{w:"categorize",pos:"v.",cat:"v",m:"sort into groups",s:"sorting recordings by type"},
+{w:"comfortable",pos:"adj.",cat:"adj",m:"at ease; relaxed",s:"the opposite of feeling unsettled"},
+{w:"commended",pos:"v.",cat:"v",m:"praised",s:"contemporaries who praised an author's works"},
+{w:"competing",pos:"adj.",cat:"adj",m:"rival; in contest with another",s:"a rival explanation set against the first one"},
+{w:"complementary",pos:"adj.",cat:"adj",m:"completing or filling each other's gaps",s:"two data sources that work together"},
+{w:"compliant with",pos:"adj. phr.",cat:"adj",m:"obeying; following the rules of",s:"meeting legal requirements"},
+{w:"concentrated among",pos:"adj. phr.",cat:"adj",m:"gathered mostly within a group",s:"one body shape common mainly to tropical species"},
+{w:"conjectures",pos:"n.",cat:"n",m:"guesses without proof",s:"ideas formed before data existed"},
+{w:"considerable",pos:"adj.",cat:"adj",m:"fairly large",s:"a \"good\" height = notably tall"},
+{w:"considering",pos:"v.",cat:"v",m:"thinking about; weighing up",s:"\"consulting\" a chart = checking it and weighing the information"},
+{w:"constraint",pos:"n.",cat:"n",m:"restraint; holding back",s:"\"reserve\" in speech = restraint"},
+{w:"contrasting",pos:"v.",cat:"v",m:"comparing to show differences",s:"setting two approaches side by side"},
+{w:"contributing factor",pos:"n. phr.",cat:"n",m:"one thing that helps cause a result",s:"logo shape influences attitudes"},
+{w:"contributions",pos:"n.",cat:"n",m:"things supplied or given",s:"volunteers supplying source material"},
+{w:"contributions to",pos:"n. phr.",cat:"n",m:"things given toward a field or goal",s:"lifetime service to the arts"},
+{w:"convention",pos:"n.",cat:"n",m:"an accepted, customary practice",s:"a common custom that authors handled differently"},
+{w:"convoluted",pos:"adj.",cat:"adj",m:"needlessly complicated; twisting",s:"instructions too intricate to follow"},
+{w:"corrective",pos:"n.",cat:"n",m:"something that fixes an error",s:"newer scholarship that fixes an earlier view"},
+{w:"correlate",pos:"v.",cat:"v",m:"rise and fall together",s:"two trends moving in step"},
+{w:"counterfactual",pos:"adj.",cat:"adj",m:"about what could have happened but didn't",s:"imagining alternative outcomes"},
+{w:"credible",pos:"adj.",cat:"adj",m:"believable; plausible",s:"an alternative explanation that could be true"},
+{w:"critical",pos:"adj.",cat:"adj",m:"extremely important",s:"an issue too vital to leave to experts"},
+{w:"dearth",pos:"n.",cat:"n",m:"a scarcity; a lack",s:"a shortage of information"},
+{w:"decide",pos:"v.",cat:"v",m:"settle on a choice",s:"\"determine\" the song order = settle it"},
+{w:"derivative",pos:"adj.",cat:"adj",m:"copied from earlier work; unoriginal",s:"art built on what came before"},
+{w:"derive",pos:"v.",cat:"v",m:"get or draw from a source",s:"art that takes its forms from its makers' lives"},
+{w:"derived from",pos:"adj. phr.",cat:"adj",m:"taken or coming from a source",s:"knowledge that comes from oral traditions"},
+{w:"deter",pos:"v.",cat:"v",m:"discourage; put off",s:"a flower that discourages certain visitors"},
+{w:"differentiated from",pos:"v. phr.",cat:"v",m:"told apart from",s:"dark water that stands out against shallows"},
+{w:"disparity",pos:"n.",cat:"n",m:"a noticeable, often unfair, difference",s:"unequal wealth that could be tolerated"},
+{w:"dissuade",pos:"v.",cat:"v",m:"persuade someone not to do something",s:"a wall that deters invaders"},
+{w:"distinguished",pos:"v.",cat:"v",m:"told apart; recognized as different",s:"forms that are easily recognized"},
+{w:"domination",pos:"n.",cat:"n",m:"control over others",s:"breezes struggling for \"mastery\" = control"},
+{w:"efface",pos:"v.",cat:"v",m:"erase; wipe out",s:"methods that erase individual detail"},
+{w:"efficiency of",pos:"n. phr.",cat:"n",m:"how well something uses resources",s:"how well a cooling system works"},
+{w:"effort",pos:"n.",cat:"n",m:"physical or mental work",s:"force needed to slide materials"},
+{w:"eluded",pos:"v.",cat:"v",m:"escaped; avoided",s:"a proof that no one could catch"},
+{w:"encompasses",pos:"v.",cat:"v",m:"includes; covers",s:"a concept that takes in several concerns"},
+{w:"enhanced",pos:"v.",cat:"v",m:"improved; strengthened",s:"tiny wings helping prey capture"},
+{w:"established",pos:"v.",cat:"v",m:"set up; started",s:"a search \"instituted\" = begun"},
+{w:"evacuating",pos:"v.",cat:"v",m:"emptying out; removing air or fluid",s:"purging gases from pipes"},
+{w:"evaluate",pos:"v.",cat:"v",m:"judge the quality of",s:"carefully weighing material options"},
+{w:"evident",pos:"adj.",cat:"adj",m:"clearly visible; obvious",s:"\"manifest\" drawbacks = plainly apparent"},
+{w:"exacerbate",pos:"v.",cat:"v",m:"make worse",s:"a trend that worsens a shortage"},
+{w:"exceptional",pos:"adj.",cat:"adj",m:"unusual; out of the ordinary",s:"a rare spike that made data atypical"},
+{w:"exclusive to",pos:"adj. phr.",cat:"adj",m:"limited to one only",s:"a name that can belong to only one body"},
+{w:"exemplar",pos:"n.",cat:"n",m:"a model of excellence",s:"a nation seen as a standard of virtue"},
+{w:"exhibit",pos:"v.",cat:"v",m:"show; display",s:"a composer's work showing varied influences"},
+{w:"exhibited",pos:"v.",cat:"v",m:"showed; displayed",s:"\"demonstrated\" an independent streak = showed"},
+{w:"exorbitant",pos:"adj.",cat:"adj",m:"far too high; excessive",s:"a toll that seems unreasonably steep"},
+{w:"experienced",pos:"v.",cat:"v",m:"went through; lived through",s:"\"undergone\" a great deal = lived through hardship"},
+{w:"favorably",pos:"adv.",cat:"adv",m:"with approval",s:"films now seen in a good light"},
+{w:"feasible",pos:"adj.",cat:"adj",m:"possible to do",s:"a task that was doable when few existed"},
+{w:"forecast",pos:"v.",cat:"v",m:"predict in advance",s:"prices that are hard to anticipate"},
+{w:"foregrounded",pos:"v.",cat:"v",m:"gave prominence to",s:"a group putting everyday movement front and center"},
+{w:"fruitful",pos:"adj.",cat:"adj",m:"productive; yielding good results",s:"exploration that pays off"},
+{w:"gratification",pos:"n.",cat:"n",m:"pleasure; satisfaction",s:"the delight a small gesture gives"},
+{w:"hesitancy about",pos:"n. phr.",cat:"n",m:"reluctance or uncertainty about",s:"doubt about one's own expertise"},
+{w:"iconoclasm",pos:"n.",cat:"n",m:"attacking or rejecting established ideas",s:"change pursued just to break tradition"},
+{w:"illuminating",pos:"v.",cat:"v",m:"shedding light on; clarifying",s:"writing that helps readers understand experiences"},
+{w:"imbue",pos:"v.",cat:"v",m:"fill or inspire with a quality",s:"stitching that gives cloth strength"},
+{w:"immaterial to",pos:"adj. phr.",cat:"adj",m:"unimportant to; irrelevant to",s:"price as a minor, not irrelevant, factor"},
+{w:"impede",pos:"v.",cat:"v",m:"slow down or block",s:"deposits that block heat flow"},
+{w:"inactive",pos:"adj.",cat:"adj",m:"not moving or working",s:"an \"idle\" sail = motionless, not in use"},
+{w:"inattentive to",pos:"adj. phr.",cat:"adj",m:"not paying attention to",s:"a people not oblivious to time"},
+{w:"incongruity",pos:"n.",cat:"n",m:"oddity; something that doesn't fit",s:"a surprising mismatch (default yet surplus)"},
+{w:"incongruous with",pos:"adj. phr.",cat:"adj",m:"not fitting with",s:"a finding at odds with a classification"},
+{w:"increasing",pos:"adj.",cat:"adj",m:"growing in amount or degree",s:"\"gathering\" darkness = deepening"},
+{w:"indications",pos:"n.",cat:"n",m:"signs that point to something",s:"\"traces\" of landscape = signs of it"},
+{w:"inducement",pos:"n.",cat:"n",m:"incentive that persuades",s:"a reward that attracts participants"},
+{w:"inequitable",pos:"adj.",cat:"adj",m:"unfair; unevenly burdensome",s:"rules that hit small farms hardest"},
+{w:"inertia",pos:"n.",cat:"n",m:"tendency to stay passive and unchanged",s:"customers who never bother to cancel"},
+{w:"influence",pos:"n.",cat:"n",m:"power to affect others",s:"\"power\" of music = its effect on the listener"},
+{w:"influenced",pos:"v.",cat:"v",m:"had an effect on",s:"tides shaping a river delta"},
+{w:"innovative",pos:"adj.",cat:"adj",m:"new and original",s:"a fresh, untried research path"},
+{w:"instinctive for",pos:"adj. phr.",cat:"adj",m:"natural and inborn for",s:"a skill that comes naturally"},
+{w:"integral",pos:"adj.",cat:"adj",m:"essential; part of the whole",s:"form that is inseparable from meaning"},
+{w:"interplay",pos:"n.",cat:"n",m:"mutual effect of things on each other",s:"several factors affecting one another"},
+{w:"interrupted",pos:"v.",cat:"v",m:"broken into; disrupted",s:"a mass \"broken\" by points of light = interspersed"},
+{w:"irrespective of",pos:"adj. phr.",cat:"adj",m:"regardless of",s:"a trait that exists independent of habitat"},
+{w:"isolating",pos:"v.",cat:"v",m:"separating out to identify",s:"pinpointing a single fault"},
+{w:"lacked",pos:"v.",cat:"v",m:"did not have",s:"\"wanted\" = was without a certain thing"},
+{w:"lethargy",pos:"n.",cat:"n",m:"sluggish drowsiness; lack of energy",s:"boredom causing anxiety, not sleepiness"},
+{w:"loath",pos:"adj.",cat:"adj",m:"unwilling; reluctant",s:"firms reluctant to send half-empty trucks"},
+{w:"localized",pos:"adj.",cat:"adj",m:"varying by place; adapted to a region",s:"a dish prepared differently by area"},
+{w:"locate",pos:"v.",cat:"v",m:"find the position of",s:"\"find\" in a crowd = spot, track down"},
+{w:"looking forward to",pos:"phr.",cat:"other",m:"eagerly expecting",s:"\"anticipating\" a homecoming = awaiting happily"},
+{w:"methods",pos:"n.",cat:"n",m:"ways of doing something",s:"\"devices\" = clever techniques"},
+{w:"misinterpreted",pos:"v.",cat:"v",m:"understood wrongly",s:"a listener who gets a work wrong"},
+{w:"misjudge",pos:"v.",cat:"v",m:"form a wrong estimate of",s:"people underrating the impact of kindness"},
+{w:"moving",pos:"adj.",cat:"adj",m:"emotionally affecting",s:"art that stirs feeling because of its age"},
+{w:"multifaceted",pos:"adj.",cat:"adj",m:"having many sides or aspects",s:"recitals that combine several elements"},
+{w:"multifariousness",pos:"n.",cat:"n",m:"great variety; diversity",s:"the wide range of vein patterns"},
+{w:"nominal",pos:"adj.",cat:"adj",m:"very small; token",s:"amounts of money that are minimal"},
+{w:"opaque",pos:"adj.",cat:"adj",m:"unclear; hard to see through",s:"vague about how data is used"},
+{w:"paradigmatic of",pos:"adj. phr.",cat:"adj",m:"a typical, model example of",s:"one industry treated as representative of a general pattern"},
+{w:"parameters",pos:"n.",cat:"n",m:"measurable factors that set limits",s:"inputs, like demand and capacity, that shape a plan"},
+{w:"perfunctory",pos:"adj.",cat:"adj",m:"done carelessly, without real effort",s:"shallow, going-through-the-motions storytelling"},
+{w:"persists",pos:"v.",cat:"v",m:"continues over time",s:"value that lasts"},
+{w:"pervades",pos:"v.",cat:"v",m:"spreads through every part of",s:"a bias running through a whole field of study"},
+{w:"positive",pos:"adj.",cat:"adj",m:"favorable; good",s:"praise and an award"},
+{w:"pranks",pos:"n.",cat:"n",m:"playful tricks; hoaxes",s:"fake entries meant as jokes"},
+{w:"precipitating",pos:"v.",cat:"v",m:"bringing about suddenly",s:"triggering a surge in demand"},
+{w:"preclude",pos:"v.",cat:"v",m:"rule out; make impossible",s:"missing evidence cannot exclude a possibility"},
+{w:"presentation",pos:"n.",cat:"n",m:"the act of showing something to others",s:"\"projection\" of a persona = how it is presented"},
+{w:"presented",pos:"v.",cat:"v",m:"showed; displayed",s:"a road that \"revealed\" a village = brought it into view"},
+{w:"prevalent",pos:"adj.",cat:"adj",m:"widespread; common in a place",s:"a variant common in certain regions"},
+{w:"promote",pos:"v.",cat:"v",m:"support or give publicity to",s:"raising the profile of an artist's work"},
+{w:"proxies for",pos:"n. phr.",cat:"n",m:"stand-ins that represent something else",s:"meteorites used as samples of a planet's interior"},
+{w:"prudent",pos:"adj.",cat:"adj",m:"wise and careful",s:"sensible protection against loss"},
+{w:"purpose",pos:"n.",cat:"n",m:"reason for which something is done",s:"\"end\" = goal of the work"},
+{w:"put down",pos:"v. phr.",cat:"v",m:"set something down",s:"\"drop\" a bag = set it down"},
+{w:"quintessential",pos:"adj. phr.",cat:"adj",m:"the most typical or perfect example",s:"a feature that is a standard part of mosque design"},
+{w:"reactively",pos:"adv.",cat:"adv",m:"in response to something that happens",s:"using a defense only when threatened"},
+{w:"recollect",pos:"v.",cat:"v",m:"remember; call back to mind",s:"\"recall\" a language = remember it"},
+{w:"reflection",pos:"n.",cat:"n",m:"careful, serious thought",s:"\"consideration\" of college = thinking it over"},
+{w:"refute",pos:"v.",cat:"v",m:"prove wrong",s:"examples that challenge a popular belief"},
+{w:"regulate",pos:"v.",cat:"v",m:"control or keep steady",s:"keeping internal salt levels stable"},
+{w:"reproduced",pos:"v.",cat:"v",m:"copied; repeated",s:"a style echoed in later buildings"},
+{w:"resemble",pos:"v.",cat:"v",m:"look or sound like",s:"vocalizations that are similar to others"},
+{w:"result",pos:"n.",cat:"n",m:"outcome of something",s:"\"end\" = outcome of one's work"},
+{w:"reuse",pos:"n.",cat:"n",m:"using something again",s:"algae recycling their own carbon"},
+{w:"revise",pos:"v.",cat:"v",m:"change after new evidence",s:"rethinking a hypothesis"},
+{w:"rigidity",pos:"n.",cat:"n",m:"stiffness; lack of flexibility",s:"fixed, unchanging gender roles"},
+{w:"rigor",pos:"n.",cat:"n",m:"strict thoroughness and accuracy",s:"carefully researched and checked"},
+{w:"rooted in",pos:"adj. phr.",cat:"adj",m:"firmly based on",s:"music grounded in folk tradition"},
+{w:"satiate",pos:"v.",cat:"v",m:"to satisfy fully",s:"provide enough to meet people's tastes"},
+{w:"silent",pos:"adj.",cat:"adj",m:"making no sound",s:"a \"quiet\" clap = soundless"},
+{w:"skeptically",pos:"adv.",cat:"adv",m:"with doubt",s:"mechanics doubting a bold claim"},
+{w:"skepticism about",pos:"n. phr.",cat:"n",m:"doubt about something",s:"a character questioning propaganda"},
+{w:"soothed",pos:"v.",cat:"v",m:"calmed; comforted",s:"reassured, the opposite of unsettled"},
+{w:"sporadically",pos:"adv.",cat:"adv",m:"now and then; irregularly",s:"helpful only occasionally"},
+{w:"staked out a middle ground",pos:"phr.",cat:"other",m:"took a position between two extremes",s:"partly agreeing, partly disagreeing"},
+{w:"substantiating",pos:"v.",cat:"v",m:"backing up with evidence",s:"data that supports earlier observations"},
+{w:"sufficient",pos:"adj.",cat:"adj",m:"enough for the purpose",s:"training that was once adequate"},
+{w:"suggests",pos:"v.",cat:"v",m:"hints at; indicates",s:"surrounding text that implies a meaning"},
+{w:"supplement",pos:"v.",cat:"v",m:"add to; use alongside",s:"combining a tool with older methods"},
+{w:"surreptitiously",pos:"adv.",cat:"adv",m:"secretly; so as to avoid notice",s:"an underground game passed along in secret"},
+{w:"synthesis",pos:"n.",cat:"n",m:"blending of parts into a whole",s:"fusing separate artistic elements"},
+{w:"taken",pos:"v.",cat:"v",m:"removed from a place",s:"\"pulled\" a recorder from a closet = took it out"},
+{w:"tantamount to",pos:"adj. phr.",cat:"adj",m:"equivalent to",s:"a rise in patents equated with real innovation"},
+{w:"theoretical",pos:"adj.",cat:"adj",m:"based on ideas, not proven facts",s:"a claim now backed by data"},
+{w:"throughput",pos:"n.",cat:"n",m:"amount processed in a given time",s:"packages moved per hour"},
+{w:"transform",pos:"v.",cat:"v",m:"change completely",s:"a model that reshapes finances"},
+{w:"trying out",pos:"v. phr.",cat:"v",m:"testing something new",s:"\"testing\" the water = sampling it cautiously"},
+{w:"ubiquitous",pos:"adj.",cat:"adj",m:"found everywhere",s:"a practice that becomes widespread"},
+{w:"unconventional",pos:"adj.",cat:"adj",m:"not following the usual way",s:"an odd, reversed-order approach"},
+{w:"untenable",pos:"adj.",cat:"adj",m:"impossible to defend",s:"a classification that new evidence overturned"},
+{w:"upended",pos:"v.",cat:"v",m:"turned upside down; overturned",s:"a shift that overturns an old approach"},
+{w:"varies from",pos:"v. phr.",cat:"v",m:"differs from",s:"a crop unlike its wild ancestor"},
+{w:"vulnerability",pos:"n.",cat:"n",m:"weakness; exposure to harm",s:"a risky dependence on scarce supply"}
+];
+
+// Near-synonym groups for the Similar Words quiz (indices)
+const SIM_GROUPS = [
+  [8, 40, 147, 148], // ambiguous, critical, skeptically, skepticism about
+  [11, 61, 113], // apparent, evident, opaque
+  [46, 49, 81], // deter, dissuade, impede
+  [62, 167, 141], // exacerbate, upended, revise
+  [66, 67, 124], // exhibit, exhibited, presented
+  [44, 45], // derive, derived from
+  [6, 91, 92], // affected, influence, influenced
+  [71, 153, 63], // feasible, sufficient, exceptional
+  [57, 162, 167], // enhanced, transform, upended
+  [37, 121, 18], // correlate, precipitating, catalyst of
+  [135, 40, 147], // refute, critical, skeptically
+  [72, 73, 163] // forecast, foregrounded, trying out
+];
+
+let progress = [];
+let currentQueue = [];
+let currentIndex = 0;
+let currentMode = '';
+let flipped = false;
+let quizQuestions = [];
+let quizIndex = 0;
+let quizCorrect = 0;
+let simQuestions = [];
+let simIndex = 0;
+let simCorrect = 0;
+
+let RESET_AT = 0;
+function emptyWord(){ return {streak:0, m:0, t:0}; }
+function normProg(arr){
+  const out = Array(170).fill(null).map(emptyWord);
+  if (!Array.isArray(arr)) return out;
+  for (let i = 0; i < 170; i++) {
+    const x = arr[i] || {};
+    out[i] = {streak:+x.streak||0, m:+x.m||0, t:+x.t||0};
+  }
+  return out;
+}
+function loadProgress() {
+  try { RESET_AT = +localStorage.getItem('satVocabResetAt') || 0; } catch(e) { RESET_AT = 0; }
+  let saved = null;
+  try { saved = localStorage.getItem('satVocabProgressV2'); } catch(e) {}
+  if (saved) {
+    try { progress = normProg(JSON.parse(saved)); } catch(e) { progress = normProg(null); }
+  } else {
+    progress = normProg(null);
+  }
+  updateProgress();
+}
+
+function saveProgress() {
+  try { localStorage.setItem('satVocabProgressV2', JSON.stringify(progress)); } catch(e) {}
+  try { localStorage.setItem('satVocabResetAt', String(RESET_AT||0)); } catch(e) {}
+  updateProgress();
+  try { syncHook(); } catch(e) {}
+}
+function bump(id, knew){
+  const p = progress[id];
+  if (knew) p.streak++;
+  else { p.streak = 0; p.m++; }
+  p.t = Date.now();
+  saveProgress();
+}
+
+function updateProgress() {
+  const mastered = progress.filter(p => p.streak >= 3).length;
+  document.getElementById('bar').style.width = (mastered / 170 * 100) + '%';
+  document.getElementById('progtext').textContent = mastered + ' / 170 mastered (3 in a row)';
+}
+
+function confirmReset() {
+  if (confirm('Reset ALL progress? This cannot be undone.')) {
+    RESET_AT = Date.now();
+    progress = normProg(null);
+    saveProgress();
+    wipeCloud();
+    alert('Progress reset.');
+    showMenu();
+  }
+}
+
+function showMenu() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('menu').classList.add('active');
+  buildDayButtons();
+  renderSyncCard();
+}
+
+function buildDayButtons() {
+  const cont = document.getElementById('day-buttons');
+  cont.innerHTML = '';
+  for (let d = 1; d <= 5; d++) {
+    const btn = document.createElement('button');
+    btn.textContent = 'Day ' + d;
+    btn.onclick = () => startDay(d);
+    cont.appendChild(btn);
+  }
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function getTodayDay() {
+  // Cycle days based on date (simple daily rotation)
+  const d = new Date();
+  return (d.getDate() % 5) + 1;
+}
+
+function startToday() {
+  const day = getTodayDay();
+  const start = (day - 1) * 34;
+  const end = Math.min(start + 34, 170);
+  let ids = new Set();
+  // new words for today
+  for (let i = start; i < end; i++) ids.add(i);
+  // all weak (missed at least once)
+  for (let i = 0; i < 170; i++) {
+    if (progress[i].m > 0) ids.add(i);
+  }
+  // all due (not yet mastered)
+  for (let i = 0; i < 170; i++) {
+    if (progress[i].streak < 3) ids.add(i);
+  }
+  currentQueue = shuffle(Array.from(ids));
+  currentIndex = 0;
+  currentMode = 'study';
+  flipped = false;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('study').classList.add('active');
+  showCard();
+}
+
+function startDay(day) {
+  const start = (day - 1) * 34;
+  const end = Math.min(start + 34, 170);
+  let ids = [];
+  for (let i = start; i < end; i++) ids.push(i);
+  for (let i = 0; i < start; i++) {
+    if (progress[i].m > 0) ids.push(i);
+  }
+  currentQueue = shuffle(ids);
+  currentIndex = 0;
+  currentMode = 'study';
+  flipped = false;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('study').classList.add('active');
+  showCard();
+}
+
+function showCard() {
+  if (currentIndex >= currentQueue.length) {
+    alert('Session complete!');
+    endSession();
+    return;
+  }
+  const id = currentQueue[currentIndex];
+  const word = WORDS[id];
+  document.getElementById('front-text').textContent = word.w;
+  document.getElementById('front-pos').textContent = word.pos;
+  document.getElementById('back-meaning').textContent = word.m;
+  document.getElementById('back-sense').textContent = 'Sense: ' + word.s;
+  document.getElementById('card').classList.remove('flipped');
+  flipped = false;
+  document.getElementById('session-info').textContent = `Card ${currentIndex + 1} of ${currentQueue.length}`;
+}
+
+function flipCard() {
+  document.getElementById('card').classList.toggle('flipped');
+  flipped = !flipped;
+}
+
+function answer(knew) {
+  if (currentIndex >= currentQueue.length) return;
+  const id = currentQueue[currentIndex];
+  if (knew) {
+    bump(id, true);
+  } else {
+    bump(id, false);
+    // reinsert sooner
+    const insertAt = Math.min(currentIndex + 3, currentQueue.length);
+    currentQueue.splice(insertAt, 0, id);
+  }
+  currentIndex++;
+  showCard();
+}
+
+function endSession() {
+  showMenu();
+}
+
+function startMode(mode) {
+  if (mode === 'reverse') {
+    currentQueue = shuffle([...Array(170).keys()]);
+    currentIndex = 0;
+    currentMode = 'reverse';
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('reverse').classList.add('active');
+    showReverse();
+  }
+}
+
+function showReverse() {
+  if (currentIndex >= currentQueue.length) {
+    alert('Reverse session complete!');
+    endSession();
+    return;
+  }
+  const id = currentQueue[currentIndex];
+  document.getElementById('rev-meaning').textContent = WORDS[id].m;
+  document.getElementById('rev-sense').textContent = 'Sense: ' + WORDS[id].s;
+  document.getElementById('rev-input').value = '';
+  document.getElementById('rev-result').textContent = '';
+  document.getElementById('rev-choices').innerHTML = '';
+  document.getElementById('rev-info').textContent = `Reverse ${currentIndex + 1} of ${currentQueue.length}`;
+}
+
+function checkReverse() {
+  const id = currentQueue[currentIndex];
+  const typed = document.getElementById('rev-input').value.trim().toLowerCase();
+  const correct = WORDS[id].w.toLowerCase();
+  const isCorrect = typed === correct;
+  document.getElementById('rev-result').innerHTML = isCorrect 
+    ? '<span style="color:#4caf50">Correct!</span>' 
+    : `<span style="color:#f44336">Wrong. It was: ${WORDS[id].w}</span>`;
+  bump(id, isCorrect);
+  setTimeout(() => { currentIndex++; showReverse(); }, 1200);
+}
+
+function showReverseChoices() {
+  const id = currentQueue[currentIndex];
+  const correct = WORDS[id].w;
+  let opts = [correct];
+  while (opts.length < 4) {
+    const r = WORDS[Math.floor(Math.random()*170)].w;
+    if (!opts.includes(r)) opts.push(r);
+  }
+  shuffle(opts);
+  const cont = document.getElementById('rev-choices');
+  cont.innerHTML = '';
+  opts.forEach(opt => {
+    const div = document.createElement('div');
+    div.className = 'choice';
+    div.textContent = opt;
+    div.onclick = () => {
+      const isCorrect = opt === correct;
+      div.classList.add(isCorrect ? 'correct' : 'wrong');
+      if (!isCorrect) {
+        cont.querySelectorAll('.choice').forEach(c => { if (c.textContent === correct) c.classList.add('correct'); });
+      }
+      bump(id, isCorrect);
+      document.getElementById('rev-result').innerHTML = isCorrect ? '<span style="color:#4caf50">Correct!</span>' : '<span style="color:#f44336">Missed</span>';
+      setTimeout(() => { currentIndex++; showReverse(); }, 1000);
+    };
+    cont.appendChild(div);
+  });
+}
+
+function showQuizMenu() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('quizmenu').classList.add('active');
+}
+
+function startQuiz(n) {
+  quizQuestions = shuffle([...Array(170).keys()]).slice(0, n);
+  quizIndex = 0;
+  quizCorrect = 0;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('quiz').classList.add('active');
+  document.getElementById('quiz-score').style.display = 'none';
+  showQuizQuestion();
+}
+
+function showQuizQuestion() {
+  if (quizIndex >= quizQuestions.length) {
+    document.getElementById('quiz-word').textContent = 'Done!';
+    document.getElementById('quiz-pos').textContent = '';
+    document.getElementById('quiz-choices').innerHTML = '';
+    document.getElementById('quiz-score').style.display = 'block';
+    document.getElementById('quiz-score').textContent = `Score: ${quizCorrect} / ${quizQuestions.length}`;
+    return;
+  }
+  const id = quizQuestions[quizIndex];
+  const word = WORDS[id];
+  document.getElementById('quiz-word').textContent = word.w;
+  document.getElementById('quiz-pos').textContent = word.pos;
+  document.getElementById('quiz-info').textContent = `Question ${quizIndex + 1} of ${quizQuestions.length}`;
+  const correct = word.m;
+  const cat = word.cat;
+  // same POS category for wrong answers
+  const same = WORDS.map((w, i) => ({w, i})).filter(x => x.w.cat === cat && x.i !== id);
+  let opts = [correct];
+  const pool = same.length >= 3 ? same : WORDS.map((w, i) => ({w, i})).filter(x => x.i !== id);
+  while (opts.length < 4 && pool.length) {
+    const r = pool[Math.floor(Math.random() * pool.length)];
+    if (!opts.includes(r.w.m)) opts.push(r.w.m);
+  }
+  // fallback if not enough
+  while (opts.length < 4) {
+    const r = WORDS[Math.floor(Math.random()*170)].m;
+    if (!opts.includes(r)) opts.push(r);
+  }
+  shuffle(opts);
+  const cont = document.getElementById('quiz-choices');
+  cont.innerHTML = '';
+  opts.forEach(opt => {
+    const div = document.createElement('div');
+    div.className = 'choice';
+    div.textContent = opt;
+    div.onclick = () => {
+      if (div.classList.contains('correct') || div.classList.contains('wrong')) return;
+      const isCorrect = opt === correct;
+      div.classList.add(isCorrect ? 'correct' : 'wrong');
+      if (!isCorrect) {
+        cont.querySelectorAll('.choice').forEach(c => { if (c.textContent === correct) c.classList.add('correct'); });
+      }
+      if (isCorrect) quizCorrect++;
+      bump(id, isCorrect);
+      setTimeout(() => { quizIndex++; showQuizQuestion(); }, 900);
+    };
+    cont.appendChild(div);
+  });
+}
+
+function startSimilar() {
+  simQuestions = [];
+  SIM_GROUPS.forEach(g => {
+    g.forEach(idx => simQuestions.push({group: g, correct: idx}));
+  });
+  simQuestions = shuffle(simQuestions).slice(0, 20); // reasonable length
+  simIndex = 0;
+  simCorrect = 0;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('similar').classList.add('active');
+  document.getElementById('sim-score').style.display = 'none';
+  showSimQuestion();
+}
+
+function showSimQuestion() {
+  if (simIndex >= simQuestions.length) {
+    document.getElementById('sim-prompt').textContent = 'Done!';
+    document.getElementById('sim-choices').innerHTML = '';
+    document.getElementById('sim-score').style.display = 'block';
+    document.getElementById('sim-score').textContent = `Score: ${simCorrect} / ${simQuestions.length}`;
+    return;
+  }
+  const q = simQuestions[simIndex];
+  const correctWord = WORDS[q.correct];
+  document.getElementById('sim-prompt').textContent = correctWord.m + (correctWord.s ? ' — ' + correctWord.s : '');
+  document.getElementById('sim-info').textContent = `Similar ${simIndex + 1} of ${simQuestions.length}`;
+  const opts = q.group.map(i => WORDS[i].w);
+  shuffle(opts);
+  const cont = document.getElementById('sim-choices');
+  cont.innerHTML = '';
+  opts.forEach(opt => {
+    const div = document.createElement('div');
+    div.className = 'choice';
+    div.textContent = opt;
+    div.onclick = () => {
+      if (div.classList.contains('correct') || div.classList.contains('wrong')) return;
+      const isCorrect = opt === correctWord.w;
+      div.classList.add(isCorrect ? 'correct' : 'wrong');
+      if (!isCorrect) {
+        cont.querySelectorAll('.choice').forEach(c => { if (c.textContent === correctWord.w) c.classList.add('correct'); });
+      }
+      if (isCorrect) simCorrect++;
+      bump(q.correct, isCorrect);
+      setTimeout(() => { simIndex++; showSimQuestion(); }, 900);
+    };
+    cont.appendChild(div);
+  });
+}
+
+function showWeak() {
+  const list = document.getElementById('weak-list');
+  list.innerHTML = '';
+  const weak = [];
+  progress.forEach((p, i) => { if (p.m > 0) weak.push(i); });
+  if (weak.length === 0) {
+    list.innerHTML = '<p style="text-align:center;color:#aaa;">No weak words yet. Keep studying!</p>';
+  } else {
+    weak.forEach(i => {
+      const div = document.createElement('div');
+      div.className = 'weak-item';
+      div.innerHTML = `<strong>${WORDS[i].w}</strong> <span style="color:#888;font-size:0.85rem;">${WORDS[i].pos}</span><br><span style="color:#aaa;font-size:0.9rem;">${WORDS[i].m}</span> <small style="float:right;color:#888;">missed ${progress[i].m}x · streak ${progress[i].streak}</small>`;
+      div.onclick = () => {
+        currentQueue = [i];
+        currentIndex = 0;
+        currentMode = 'study';
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('study').classList.add('active');
+        showCard();
+      };
+      list.appendChild(div);
+    });
+  }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('weak').classList.add('active');
+}
+
+function drillWeak() {
+  const weak = [];
+  progress.forEach((p, i) => { if (p.m > 0) weak.push(i); });
+  if (weak.length === 0) { alert('No weak words!'); return; }
+  currentQueue = shuffle(weak);
+  currentIndex = 0;
+  currentMode = 'study';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('study').classList.add('active');
+  showCard();
+}
+
+function showExport() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('export').classList.add('active');
+  document.getElementById('export-code').value = btoa(JSON.stringify(progress));
+  document.getElementById('import-code').value = '';
+}
+
+function copyExport() {
+  const ta = document.getElementById('export-code');
+  ta.select();
+  document.execCommand('copy');
+  alert('Progress code copied!');
+}
+
+function doImport() {
+  const code = document.getElementById('import-code').value.trim();
+  if (!code) { alert('Paste a code first.'); return; }
+  try {
+    const data = JSON.parse(atob(code));
+    if (Array.isArray(data) && data.length === 170) {
+      const now = Date.now();
+      progress = normProg(data);
+      progress.forEach(p => { p.t = now; });
+      saveProgress();
+      alert('Progress imported successfully!');
+      showMenu();
+    } else {
+      alert('Invalid code (wrong length).');
+    }
+  } catch (e) {
+    alert('Invalid code. Make sure you pasted the full export string.');
+  }
+}
+
+
+/* ---------- cloud sync (same Supabase project as the question banks) ---------- */
+var SB_URL='https://tborxanqbjazgehkfuua.supabase.co', SB_KEY='sb_publishable_-Z_tohZnOPQ61t1EyP8M_A_-LoZ4hwE', APPKEY='vocab';
+var SDK_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+var sb=null, SUSER=null, STOK=null, SSTATUS='Not signed in – progress is saved on this device only.', SBUSY=false, SAGAIN=false, SPUSHT=null, SUPD=null, SDIRTY=false;
+const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>(o[y]=x[y],o),{}):x);
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function toast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>{t.style.display='none';},2600);}
+function syncHook(){ SDIRTY=true; syncSchedule(); }
+function syncSchedule(){ if(!SUSER)return; clearTimeout(SPUSHT); SPUSHT=setTimeout(syncNow,4000); }
+function pickWord(L,C){
+  const a=L||emptyWord(), b=C||emptyWord(), lt=+a.t||0, ct=+b.t||0;
+  if(lt>ct) return a;
+  if(ct>lt) return b;
+  const lm=+a.m||0, cm=+b.m||0;
+  if(cm>lm) return b;
+  if(lm>cm) return a;
+  return {streak:Math.max(+a.streak||0,+b.streak||0), m:lm, t:Math.max(lt,ct)};
+}
+function syncMerge(c){
+  const resetAt=Math.max(RESET_AT||0, +(c&&c.resetAt)||0);
+  const cw=(c&&(c.words||c.prog))||[];
+  const out=[];
+  for(let i=0;i<170;i++){
+    const p=pickWord(progress[i], cw[i]);
+    const t=+p.t||0;
+    if(resetAt && t<=resetAt) out.push(emptyWord());
+    else out.push({streak:+p.streak||0, m:+p.m||0, t:t});
+  }
+  return {words:out, resetAt:resetAt};
+}
+function syncDoc(){ return {v:1, app:APPKEY, words:progress, resetAt:RESET_AT||0}; }
+function syncSet(t){ SSTATUS=t; const el=document.getElementById('sy-st'); if(el) el.textContent=t; }
+function renderSyncCard(){
+  const box=document.getElementById('sync-card'); if(!box) return;
+  let h='<h2>Cloud sync <span class="sub">(optional)</span></h2><p class="sub" id="sy-st">'+esc(SSTATUS)+'</p>';
+  if(SUSER){
+    h+='<p class="sub">Signed in as <b>'+esc(SUSER.email||'')+'</b>. Use the same email and password as the English and Math question banks. Progress saves to the cloud automatically and loads on every device you sign in on.</p><div class="sync-row"><button id="sy-now">Sync now</button><button class="secondary" id="sy-pw">Change password</button><button class="secondary" id="sy-out">Sign out</button></div>';
+  } else {
+    h+='<p class="sub">Works fully without signing in. Sign in with the same email and password as the English and Math question banks to sync across devices.</p><form id="sy-form"><div class="sync-row"><input id="sy-em" type="email" autocomplete="username" placeholder="Email"><input id="sy-pwd" type="password" autocomplete="current-password" placeholder="Password"><button class="success" type="submit" id="sy-in">Sign in</button></div></form>';
+  }
+  box.innerHTML=h;
+  syncBind();
+}
+function syncBind(){
+  const g=id=>document.getElementById(id);
+  if(g('sy-form')) g('sy-form').onsubmit=async e=>{e.preventDefault();
+    if(!sb){syncSet('Cloud sync needs an internet connection.');return;}
+    syncSet('Signing in…');
+    const r=await sb.auth.signInWithPassword({email:g('sy-em').value.trim(),password:g('sy-pwd').value});
+    if(r.error){syncSet('Sign-in failed: '+r.error.message);return;}
+    SUSER=r.data.user; STOK=r.data.session&&r.data.session.access_token; renderSyncCard(); syncNow();
+  };
+  if(g('sy-now')) g('sy-now').onclick=()=>syncNow();
+  if(g('sy-out')) g('sy-out').onclick=async()=>{clearTimeout(SPUSHT);if(SDIRTY)await syncNow();await sb.auth.signOut();SUSER=null;STOK=null;SUPD=null;syncSet('Signed out – progress is saved on this device only.');renderSyncCard();};
+  if(g('sy-pw')) g('sy-pw').onclick=async()=>{const p=window.prompt('New password (at least 8 characters):');if(!p)return;if(p.length<8){toast('Too short');return;}const r=await sb.auth.updateUser({password:p});toast(r.error?('Failed: '+r.error.message):'Password changed');};
+}
+function syncLoadSDK(){ return new Promise((res,rej)=>{ if(window.supabase&&window.supabase.createClient)return res(); const s=document.createElement('script'); s.src=SDK_URL; s.crossOrigin='anonymous'; s.onload=()=>res(); s.onerror=()=>rej(new Error('offline')); document.head.appendChild(s); }); }
+async function syncNow(){
+  if(!sb||!SUSER)return; if(SBUSY){SAGAIN=true;return;} SBUSY=true; clearTimeout(SPUSHT);
+  try{
+    syncSet('Syncing…');
+    const r=await sb.from('progress').select('data,updated_at').eq('app',APPKEY).maybeSingle(); if(r.error)throw r.error;
+    let needPush=true, applied=false;
+    if(r.data&&r.data.data){
+      const c=r.data.data, m=syncMerge(c);
+      const localChanged=stable([m.words,m.resetAt])!==stable([progress,RESET_AT||0]);
+      if(localChanged){
+        progress=normProg(m.words); RESET_AT=m.resetAt||0;
+        SDIRTY=false;
+        try { localStorage.setItem('satVocabProgressV2', JSON.stringify(progress)); } catch(e) {}
+        try { localStorage.setItem('satVocabResetAt', String(RESET_AT||0)); } catch(e) {}
+        updateProgress();
+        applied=true;
+      }
+      needPush=stable([progress,RESET_AT||0])!==stable([c.words||c.prog,c.resetAt||0]);
+    }
+    if(needPush){
+      const row={user_id:SUSER.id,app:APPKEY,data:syncDoc(),updated_at:new Date().toISOString()};
+      if(r.data){ const u=await sb.from('progress').update({data:row.data,updated_at:row.updated_at}).eq('user_id',SUSER.id).eq('app',APPKEY).eq('updated_at',r.data.updated_at).select('updated_at'); if(u.error)throw u.error; if(!u.data||!u.data.length){SAGAIN=true;} else SUPD=row.updated_at; }
+      else { const i=await sb.from('progress').insert(row); if(i.error){ if(i.error.code==='23505')SAGAIN=true; else throw i.error; } else SUPD=row.updated_at; }
+    } else if(r.data) SUPD=r.data.updated_at;
+    SDIRTY=SAGAIN;
+    if(applied){ if(document.getElementById('menu').classList.contains('active')) { buildDayButtons(); } toast('Progress synced from cloud'); }
+    syncSet('Synced ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+  }catch(e){ syncSet('Sync problem ('+((e&&e.message)||e)+'). Your progress is safe on this device; will retry.'); }
+  SBUSY=false; if(SAGAIN){SAGAIN=false;setTimeout(syncNow,800);}
+}
+function syncFlush(){
+  if(!SUSER||!STOK||!SDIRTY||SBUSY||!SUPD)return;
+  try{ const body=JSON.stringify({data:syncDoc(),updated_at:new Date().toISOString()});
+    fetch(SB_URL+'/rest/v1/progress?user_id=eq.'+SUSER.id+'&app=eq.'+APPKEY+'&updated_at=eq.'+encodeURIComponent(SUPD),{method:'PATCH',keepalive:body.length<60000,headers:{apikey:SB_KEY,Authorization:'Bearer '+STOK,'Content-Type':'application/json',Prefer:'return=minimal'},body:body}).catch(()=>{});
+  }catch(e){}
+}
+async function wipeCloud(){
+  if(!sb||!SUSER)return;
+  try{ const doc={v:1,app:APPKEY,words:normProg(null),resetAt:RESET_AT||Date.now()};
+    await sb.from('progress').upsert({user_id:SUSER.id,app:APPKEY,data:doc,updated_at:new Date().toISOString()},{onConflict:'user_id,app'}); }catch(e){}
+}
+async function syncInit(){
+  window.addEventListener('pagehide',syncFlush);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden)syncFlush(); else if(SUSER)syncNow(); });
+  window.addEventListener('online',()=>{ if(SUSER)syncNow(); });
+  renderSyncCard();
+  try{ await syncLoadSDK(); }catch(e){ syncSet('Offline – cloud sync paused. Progress is saved on this device.'); return; }
+  try{
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    sb.auth.onAuthStateChange((ev,s)=>{ STOK=s&&s.access_token||null; });
+    const {data}=await sb.auth.getSession();
+    if(data&&data.session){ SUSER=data.session.user; STOK=data.session.access_token; renderSyncCard(); syncNow(); }
+    else syncSet('Not signed in – progress is saved on this device only.');
+  }catch(e){ syncSet('Cloud sync unavailable right now.'); }
+}
+
+// init
+loadProgress();
+buildDayButtons();
+syncInit();
+</script>
+</body>
+</html>
