@@ -175,24 +175,43 @@ footer { text-align: center; font-size: 0.75rem; color: #555; margin-top: 30px; 
 .sync-row button { width: auto; flex: 0 0 auto; padding: 12px 16px; font-size: 1rem; }
 .bank-links { text-align: center; margin-top: 8px; font-size: 0.9rem; }
 .bank-links a { color: #90caf9; text-decoration: none; margin: 0 8px; }
+
+.deck-switch { display:flex; gap:8px; max-width:500px; margin:8px auto 4px; }
+.deck-switch button { background:#2a2a2a; color:#ccc; border:2px solid #444; padding:12px 10px; font-size:1.05rem; }
+.deck-switch button.on { background:#1e88e5; border-color:#1e88e5; color:#fff; }
+.type-filters { display:none; gap:8px; flex-wrap:wrap; justify-content:center; margin:4px 0 8px; }
+.type-filters.show { display:flex; }
+.type-filters button { width:auto; flex:1; min-width:64px; padding:8px 8px; font-size:0.9rem; background:#2a2a2a; color:#ccc; }
+.type-filters button.on { background:#455a64; color:#fff; }
+#similar-btn.hide, #day-wrap.hide { display:none; }
 </style>
 </head>
 <body>
 <div id="app">
   <h1>SAT Vocab Flashcards</h1>
+  <div class="deck-switch" id="deck-switch">
+    <button type="button" id="deck-words" class="on" onclick="setDeck('words')">Words (170)</button>
+    <button type="button" id="deck-roots" onclick="setDeck('roots')">Roots &amp; Affixes (143)</button>
+  </div>
   <div class="progress-container"><div class="progress-bar" id="bar"></div></div>
   <div id="progtext">0/170 mastered</div>
 
   <!-- MENU -->
   <div id="menu" class="screen active">
     <div class="menu">
-      <button class="success" onclick="startToday()">Today (new + due + weak)</button>
-      <p style="text-align:center;color:#aaa;margin:4px 0 0;">Or pick a day (new set + previous missed)</p>
+      <div id="type-filters" class="type-filters">
+        <button type="button" data-f="all" class="on" onclick="setRootsFilter('all')">All</button>
+        <button type="button" data-f="Root" onclick="setRootsFilter('Root')">Roots</button>
+        <button type="button" data-f="Prefix" onclick="setRootsFilter('Prefix')">Prefixes</button>
+        <button type="button" data-f="Suffix" onclick="setRootsFilter('Suffix')">Suffixes</button>
+      </div>
+      <button class="success" id="btn-today" onclick="startToday()">Today (new + due + weak)</button>
+      <p id="day-hint" style="text-align:center;color:#aaa;margin:4px 0 0;">Or pick a day (new set + previous missed)</p>
       <div class="day-grid" id="day-buttons"></div>
-      <button onclick="startMode('reverse')">Reverse Mode (meaning → word)</button>
-      <button onclick="showQuizMenu()">Quiz Mode (4 choices)</button>
-      <button onclick="startSimilar()">Similar Words Quiz</button>
-      <button onclick="showWeak()">Weak Words (missed ≥1)</button>
+      <button id="btn-reverse" onclick="startMode('reverse')">Reverse Mode (meaning → word)</button>
+      <button id="btn-quiz" onclick="showQuizMenu()">Quiz Mode (4 choices)</button>
+      <button id="similar-btn" onclick="startSimilar()">Similar Words Quiz</button>
+      <button id="btn-weak" onclick="showWeak()">Weak Words (missed ≥1)</button>
       <button class="secondary" onclick="showExport()">Export / Import Progress</button>
       <button class="danger" onclick="confirmReset()">Reset Progress</button>
       <div id="sync-card" class="sync-card"></div>
@@ -264,9 +283,9 @@ footer { text-align: center; font-size: 0.75rem; color: #555; margin-top: 30px; 
       <button onclick="startQuiz(10)">10</button>
       <button onclick="startQuiz(25)">25</button>
       <button onclick="startQuiz(50)">50</button>
-      <button onclick="startQuiz(170)">All 170</button>
+      <button id="quiz-all-btn" onclick="startQuiz(0)">All 170</button>
     </div>
-    <p style="text-align:center;color:#aaa;margin:12px 0;">Wrong answers come from words with the same part of speech.</p>
+    <p id="quiz-hint" style="text-align:center;color:#aaa;margin:12px 0;">Wrong answers come from words with the same part of speech.</p>
     <button class="secondary" onclick="showMenu()">Back</button>
   </div>
 
@@ -285,9 +304,9 @@ footer { text-align: center; font-size: 0.75rem; color: #555; margin-top: 30px; 
 
   <!-- WEAK -->
   <div id="weak" class="screen">
-    <h2 style="text-align:center;margin-bottom:12px;">Weak Words</h2>
+    <h2 id="weak-heading" style="text-align:center;margin-bottom:12px;">Weak Words</h2>
     <div id="weak-list" class="weak-list"></div>
-    <button style="margin-top:16px;" onclick="drillWeak()">Drill All Weak Words</button>
+    <button id="btn-drill-weak" style="margin-top:16px;" onclick="drillWeak()">Drill All Weak Words</button>
     <button class="secondary" style="margin-top:8px;" onclick="showMenu()">Back</button>
   </div>
 
@@ -303,7 +322,7 @@ footer { text-align: center; font-size: 0.75rem; color: #555; margin-top: 30px; 
   </div>
 </div>
 <div id="toast"></div>
-<footer>All 170 words, meanings &amp; senses from your PDF · works offline · optional cloud sync</footer>
+<footer id="site-footer">170 words + 143 roots, prefixes &amp; suffixes · works offline · optional cloud sync</footer>
 
 <script>
 const WORDS = [
@@ -495,6 +514,152 @@ const SIM_GROUPS = [
   [72, 73, 163] // forecast, foregrounded, trying out
 ];
 
+const ROOTS = [
+{n:1,type:"Prefix",w:"a",pos:"Prefix",cat:"Prefix",m:"without",s:"apathy, amoral, asymmetrical"},
+{n:2,type:"Prefix",w:"ab",pos:"Prefix",cat:"Prefix",m:"away",s:"absent, abduct, abnormal, abort"},
+{n:3,type:"Suffix",w:"-cious, -uous",pos:"Suffix",cat:"Suffix",m:"abounding in",s:"vivacious, volumptuous"},
+{n:4,type:"Root",w:"acu",pos:"Root",cat:"Root",m:"sharp",s:"acute, acupressure, acupuncture, acuity"},
+{n:5,type:"Root",w:"agri",pos:"Root",cat:"Root",m:"farming",s:"agriculture, agrarian"},
+{n:6,type:"Root",w:"alb",pos:"Root",cat:"Root",m:"white",s:"albino, albumen, albacore"},
+{n:7,type:"Prefix",w:"amb",pos:"Prefix",cat:"Prefix",m:"both",s:"ambivalent, ambiguous, ambidextrous"},
+{n:8,type:"Root",w:"ambul",pos:"Root",cat:"Root",m:"walk, move",s:"amble, ambulance, ambulant"},
+{n:9,type:"Root",w:"amic",pos:"Root",cat:"Root",m:"friendly",s:"amicable, amicably, dynamic"},
+{n:10,type:"Prefix",w:"ana",pos:"Prefix",cat:"Prefix",m:"back",s:"anachronism, anabasis"},
+{n:11,type:"Prefix",w:"anti (ant)",pos:"Prefix",cat:"Prefix",m:"against, opposite",s:"antagonist, antidote, antibiotics"},
+{n:12,type:"Root",w:"arche (archi)",pos:"Root",cat:"Root",m:"primitive, origin",s:"archaic, archaeology, archive"},
+{n:13,type:"Root",w:"auto",pos:"Root",cat:"Root",m:"self",s:"autopilot, autonomous, autocratic"},
+{n:14,type:"Root",w:"bel",pos:"Root",cat:"Root",m:"war, fight",s:"rebel, antebellum, bellicose"},
+{n:15,type:"Root",w:"bene",pos:"Root",cat:"Root",m:"good",s:"benefit, benign, benevolent, benefactor"},
+{n:16,type:"Prefix",w:"bi",pos:"Prefix",cat:"Prefix",m:"two",s:"bicycle, biceps, biscotti, biweekly"},
+{n:17,type:"Root",w:"cata",pos:"Root",cat:"Root",m:"intensive, according to",s:"cataclysm, catastrophic, catalog"},
+{n:18,type:"Root",w:"cede (cess, ced)",pos:"Root",cat:"Root",m:"go, withdraw",s:"recede, exceed, recession"},
+{n:19,type:"Suffix",w:"ceive",pos:"Suffix",cat:"Suffix",m:"take",s:"receive, perceive, reconceive"},
+{n:20,type:"Root",w:"cent",pos:"Root",cat:"Root",m:"hundred",s:"centennial, century, percent"},
+{n:21,type:"Root",w:"cerebr",pos:"Root",cat:"Root",m:"brain",s:"cerebral, cerebrate"},
+{n:22,type:"Root",w:"cert",pos:"Root",cat:"Root",m:"sure",s:"certain, ascertain, certify"},
+{n:23,type:"Root",w:"chron",pos:"Root",cat:"Root",m:"time",s:"chronicle, chronology, anachronism"},
+{n:24,type:"Root",w:"cide",pos:"Root",cat:"Root",m:"kill",s:"genocide, pesticide"},
+{n:25,type:"Root",w:"circum",pos:"Root",cat:"Root",m:"around",s:"circumference, circumstance"},
+{n:26,type:"Root",w:"clam (claim)",pos:"Root",cat:"Root",m:"shout, speak",s:"exclaim, clamor, proclaim"},
+{n:27,type:"Root",w:"clar",pos:"Root",cat:"Root",m:"clear",s:"clarify, clarification, declare"},
+{n:28,type:"Root",w:"clud (clus)",pos:"Root",cat:"Root",m:"close",s:"conclusion, seclude, conclude"},
+{n:29,type:"Root",w:"clin (cline)",pos:"Root",cat:"Root",m:"lean",s:"inclination, incline, recline"},
+{n:30,type:"Prefix",w:"co",pos:"Prefix",cat:"Prefix",m:"with, together, joint",s:"coauthor, cosign, collaborate, cooperate"},
+{n:31,type:"Root",w:"cog",pos:"Root",cat:"Root",m:"know",s:"cognitive, incognito, cognition"},
+{n:32,type:"Prefix",w:"con",pos:"Prefix",cat:"Prefix",m:"together, common",s:"connect, convention, concur"},
+{n:33,type:"Prefix",w:"contra",pos:"Prefix",cat:"Prefix",m:"against",s:"contraband, contrary"},
+{n:34,type:"Root",w:"corp",pos:"Root",cat:"Root",m:"body",s:"corporation, corpse, corporal"},
+{n:35,type:"Prefix",w:"counter",pos:"Prefix",cat:"Prefix",m:"opposing, contrary",s:"counteract, counterintuitive, counteroffer"},
+{n:36,type:"Suffix",w:"cracy (crat)",pos:"Suffix",cat:"Suffix",m:"rule",s:"democracy, democrat, theocracy, bureaucracy"},
+{n:37,type:"Root",w:"cred",pos:"Root",cat:"Root",m:"believe",s:"incredible, credit, credulous, credence"},
+{n:38,type:"Root",w:"crypt",pos:"Root",cat:"Root",m:"hidden, secret",s:"cryptic, encrypt"},
+{n:39,type:"Root",w:"culp",pos:"Root",cat:"Root",m:"blame, fault",s:"culpable, exculpate, culprit"},
+{n:40,type:"Root",w:"cumul",pos:"Root",cat:"Root",m:"mass, heap",s:"accumulate, cumulative"},
+{n:41,type:"Root",w:"dem",pos:"Root",cat:"Root",m:"people",s:"democracy, demographics"},
+{n:42,type:"Prefix",w:"di",pos:"Prefix",cat:"Prefix",m:"twice, two",s:"dilemma, diverse, dioxide"},
+{n:43,type:"Prefix",w:"dia",pos:"Prefix",cat:"Prefix",m:"across, through",s:"dialogue, diameter, diagnosis"},
+{n:44,type:"Root",w:"domin",pos:"Root",cat:"Root",m:"master",s:"dominate, predominate, domineering"},
+{n:45,type:"Root",w:"don",pos:"Root",cat:"Root",m:"give",s:"donate, pardon, donor"},
+{n:46,type:"Root",w:"dorm",pos:"Root",cat:"Root",m:"sleep",s:"dormitory, dormant, dormer"},
+{n:47,type:"Root",w:"dur",pos:"Root",cat:"Root",m:"harden, long lasting",s:"durable, duration, endure"},
+{n:48,type:"Root",w:"dyn",pos:"Root",cat:"Root",m:"power, energy",s:"dynamite, dynamic"},
+{n:49,type:"Suffix",w:"ence (ance)",pos:"Suffix",cat:"Suffix",m:"state, condition",s:"performance, conference, insurance"},
+{n:50,type:"Root",w:"esth (aesth)",pos:"Root",cat:"Root",m:"beauty, feeling",s:"esthetician, aesthetic, kinesthesia"},
+{n:51,type:"Root",w:"ethn",pos:"Root",cat:"Root",m:"nation, race",s:"ethnicity, ethnology, ethnocentric"},
+{n:52,type:"Prefix",w:"eu",pos:"Prefix",cat:"Prefix",m:"good, well",s:"euphemism, euphoria"},
+{n:53,type:"Prefix",w:"ex",pos:"Prefix",cat:"Prefix",m:"out, former",s:"exit, ex-girlfriend, exterminate, extract"},
+{n:54,type:"Prefix",w:"extra",pos:"Prefix",cat:"Prefix",m:"beyond",s:"extraordinary, extraterrestrial, extravagance"},
+{n:55,type:"Suffix",w:"fer",pos:"Suffix",cat:"Suffix",m:"carry, bring",s:"transfer, ferry, conifer, confer"},
+{n:56,type:"Root",w:"fid",pos:"Root",cat:"Root",m:"trust",s:"confidence, fidelity"},
+{n:57,type:"Root",w:"flect (flex)",pos:"Root",cat:"Root",m:"bend",s:"reflect, flexible, inflect, deflect"},
+{n:58,type:"Root",w:"fore",pos:"Root",cat:"Root",m:"in front of, previous",s:"before, therefore, forebode, forecast"},
+{n:59,type:"Root",w:"fusc",pos:"Root",cat:"Root",m:"dark",s:"obfuscation, infuscate, subfuscous, fuscous"},
+{n:60,type:"Root",w:"ger",pos:"Root",cat:"Root",m:"old age",s:"geriatrics, gerontology"},
+{n:61,type:"Root",w:"grad (gress)",pos:"Root",cat:"Root",m:"to step, to go",s:"digress, gradual, graduate"},
+{n:62,type:"Root",w:"gyn",pos:"Root",cat:"Root",m:"woman",s:"gynecology, androgynous, misogyny"},
+{n:63,type:"Prefix",w:"homo (homeo)",pos:"Prefix",cat:"Prefix",m:"same, alike",s:"homogeneous, homonym, homeopath"},
+{n:64,type:"Prefix",w:"hyper",pos:"Prefix",cat:"Prefix",m:"over, beyond",s:"hyperactive, hyperventilate"},
+{n:65,type:"Prefix",w:"hypo",pos:"Prefix",cat:"Prefix",m:"under",s:"hypothermic, hypothesis, hypoglycemia"},
+{n:66,type:"Suffix",w:"ian",pos:"Suffix",cat:"Suffix",m:"related to",s:"librarian, historian, pedestrian"},
+{n:67,type:"Root",w:"idio",pos:"Root",cat:"Root",m:"peculiar, distinct",s:"idiotic, idiomatic"},
+{n:68,type:"Prefix",w:"in/im",pos:"Prefix",cat:"Prefix",m:"not",s:"incapable, incomplete, informal, imperfect"},
+{n:69,type:"Prefix",w:"infra",pos:"Prefix",cat:"Prefix",m:"beneath",s:"infrastructure, infrared"},
+{n:70,type:"Prefix",w:"inter",pos:"Prefix",cat:"Prefix",m:"between",s:"interview, international, interstate"},
+{n:71,type:"Prefix",w:"ir",pos:"Prefix",cat:"Prefix",m:"not",s:"irrational, irredeemable, irrelevant, irregular"},
+{n:72,type:"Prefix",w:"iso",pos:"Prefix",cat:"Prefix",m:"equal",s:"isobar, isometric"},
+{n:73,type:"Root",w:"lab",pos:"Root",cat:"Root",m:"work",s:"elaborate, laboratory, laborious, labor, collaborate"},
+{n:74,type:"Root",w:"lat",pos:"Root",cat:"Root",m:"broad, wide",s:"dilate, latitude"},
+{n:75,type:"Root",w:"laud",pos:"Root",cat:"Root",m:"praise",s:"laudably, applause, applaud"},
+{n:76,type:"Root",w:"lex",pos:"Root",cat:"Root",m:"word, law",s:"lexicology, dyslexic, alexia, lexicon"},
+{n:77,type:"Root",w:"loq",pos:"Root",cat:"Root",m:"speech",s:"loquacious, eloquent, colloquialism"},
+{n:78,type:"Root",w:"luc",pos:"Root",cat:"Root",m:"light",s:"elucidate, lucid, translucent"},
+{n:79,type:"Prefix",w:"macro",pos:"Prefix",cat:"Prefix",m:"large, great",s:"macroeconomics, macronutrients, macroevolution"},
+{n:80,type:"Root",w:"mal",pos:"Root",cat:"Root",m:"bad, evil",s:"malignant, maltreat, malfeasance, malicious"},
+{n:81,type:"Root",w:"medi",pos:"Root",cat:"Root",m:"middle",s:"mediocre, medium, medieval"},
+{n:82,type:"Root",w:"melan",pos:"Root",cat:"Root",m:"black, dark",s:"melancholy, melanoma, melodrama"},
+{n:83,type:"Prefix",w:"meta",pos:"Prefix",cat:"Prefix",m:"change, beyond, after",s:"metaphysics, metamorphosis, metastasis"},
+{n:84,type:"Prefix",w:"micro",pos:"Prefix",cat:"Prefix",m:"small",s:"microscope, micronutrient"},
+{n:85,type:"Root",w:"migr",pos:"Root",cat:"Root",m:"move",s:"immigrant, emigrate, migrant, migration"},
+{n:86,type:"Prefix",w:"min",pos:"Prefix",cat:"Prefix",m:"small",s:"minimum, miniature, miniscule, minute"},
+{n:87,type:"Prefix",w:"mis",pos:"Prefix",cat:"Prefix",m:"wrong, bad",s:"mistake, misinterpret, misogynist"},
+{n:88,type:"Root",w:"miss (mit)",pos:"Root",cat:"Root",m:"send, cast",s:"remit, dismiss, missile, emit"},
+{n:89,type:"Prefix",w:"mono",pos:"Prefix",cat:"Prefix",m:"one",s:"monotheism, monoglyceride"},
+{n:90,type:"Root",w:"mort",pos:"Root",cat:"Root",m:"death",s:"mortuary, immortal, mortify"},
+{n:91,type:"Root",w:"nat",pos:"Root",cat:"Root",m:"born",s:"innate, natural, natal"},
+{n:92,type:"Root",w:"neg",pos:"Root",cat:"Root",m:"no",s:"negate, negative, renege"},
+{n:93,type:"Prefix",w:"neo",pos:"Prefix",cat:"Prefix",m:"new",s:"neophyte, neonatal, neologistic, neocolonialism"},
+{n:94,type:"Root",w:"nov",pos:"Root",cat:"Root",m:"new",s:"novice, renovate, novelty"},
+{n:95,type:"Root",w:"null",pos:"Root",cat:"Root",m:"none",s:"nullify, nullification, nulliparity"},
+{n:96,type:"Prefix",w:"ob (op)",pos:"Prefix",cat:"Prefix",m:"in the way, against",s:"object, objection, opposition, obscure"},
+{n:97,type:"Prefix",w:"omni",pos:"Prefix",cat:"Prefix",m:"all",s:"omnipotent, omniscient, omnivorous"},
+{n:98,type:"Root",w:"opt",pos:"Root",cat:"Root",m:"best",s:"optimal, optimum, optimize"},
+{n:99,type:"Suffix",w:"ous",pos:"Suffix",cat:"Suffix",m:"having",s:"adventurous, hazardous, nauseous, joyous"},
+{n:100,type:"Root",w:"oxy",pos:"Root",cat:"Root",m:"sharp",s:"oxymoron, oxidize"},
+{n:101,type:"Root",w:"paleo",pos:"Root",cat:"Root",m:"ancient",s:"paleontologist, Paleolithic, paleography"},
+{n:102,type:"Root",w:"pan",pos:"Root",cat:"Root",m:"all",s:"pandemic, panorama, pantheon, panacea"},
+{n:103,type:"Prefix",w:"para",pos:"Prefix",cat:"Prefix",m:"beside, related",s:"parallel, parasite, paramedic"},
+{n:104,type:"Root",w:"path",pos:"Root",cat:"Root",m:"feeling",s:"antipathy, sympathetic, psychopath, apathy"},
+{n:105,type:"Root",w:"pel (puls)",pos:"Root",cat:"Root",m:"drive, push",s:"dispel, repulse, compel, compulsion"},
+{n:106,type:"Root",w:"ped",pos:"Root",cat:"Root",m:"foot, kid",s:"pedestrian, pedometer, pediatrician, pedophile"},
+{n:107,type:"Root",w:"peri",pos:"Root",cat:"Root",m:"around",s:"perimeter, peripheral"},
+{n:108,type:"Root",w:"phil",pos:"Root",cat:"Root",m:"loving",s:"philanthropic, philosophy, pedophile"},
+{n:109,type:"Root",w:"phob",pos:"Root",cat:"Root",m:"fear",s:"hydrophobia, phobia, claustrophobic"},
+{n:110,type:"Prefix",w:"poly",pos:"Prefix",cat:"Prefix",m:"many",s:"polytheistic, polyamorous, polygon"},
+{n:111,type:"Root",w:"pos",pos:"Root",cat:"Root",m:"put, place",s:"position, compose, deposit"},
+{n:112,type:"Prefix",w:"post",pos:"Prefix",cat:"Prefix",m:"after",s:"posterior, postpone, postmortem"},
+{n:113,type:"Prefix",w:"pre",pos:"Prefix",cat:"Prefix",m:"before",s:"prevent, predetermined, precaution, preview"},
+{n:114,type:"Root",w:"psuedo",pos:"Root",cat:"Root",m:"not genuine",s:"pseudonym, pseudoscience"},
+{n:115,type:"Root",w:"pug",pos:"Root",cat:"Root",m:"to fight",s:"pugnacious, repugnant, pugilant"},
+{n:116,type:"Root",w:"pul",pos:"Root",cat:"Root",m:"urge",s:"compulsion, impulsive, expulsion"},
+{n:117,type:"Root",w:"purg",pos:"Root",cat:"Root",m:"clean",s:"purge, purgatory, expurgate"},
+{n:118,type:"Prefix",w:"re",pos:"Prefix",cat:"Prefix",m:"again",s:"regenerate, reassess, reconfigure"},
+{n:119,type:"Root",w:"reg",pos:"Root",cat:"Root",m:"guide, rules",s:"regulate, regular, regent, regime"},
+{n:120,type:"Prefix",w:"retro",pos:"Prefix",cat:"Prefix",m:"back, backward",s:"retroactive, retrospect, retrograde"},
+{n:121,type:"Root",w:"san",pos:"Root",cat:"Root",m:"health",s:"sane, sanity, insane, sanitation"},
+{n:122,type:"Root",w:"scend",pos:"Root",cat:"Root",m:"climb, go",s:"ascend, crescendo, descent"},
+{n:123,type:"Root",w:"sci",pos:"Root",cat:"Root",m:"to know",s:"science, conscience, conscious, omniscient"},
+{n:124,type:"Root",w:"scrib",pos:"Root",cat:"Root",m:"write",s:"scribe, prescribe, inscribe, describe"},
+{n:125,type:"Prefix",w:"se",pos:"Prefix",cat:"Prefix",m:"apart",s:"secede, seclude, serum"},
+{n:126,type:"Root",w:"sect",pos:"Root",cat:"Root",m:"cut",s:"dissect, intersect, section"},
+{n:127,type:"Root",w:"sed",pos:"Root",cat:"Root",m:"sit",s:"sediment, sedentary"},
+{n:128,type:"Root",w:"sol",pos:"Root",cat:"Root",m:"comfort",s:"consolation, solace"},
+{n:129,type:"Root",w:"soph",pos:"Root",cat:"Root",m:"wise",s:"philosophy, sophisticated, sophism"},
+{n:130,type:"Prefix",w:"sub",pos:"Prefix",cat:"Prefix",m:"below, under",s:"submarine, subpar"},
+{n:131,type:"Prefix",w:"super",pos:"Prefix",cat:"Prefix",m:"higher in quality or quantity",s:"superior, supernatural, superfan, superb"},
+{n:132,type:"Root",w:"syn (sym)",pos:"Root",cat:"Root",m:"with, together",s:"synonym, sympathy"},
+{n:133,type:"Root",w:"tact",pos:"Root",cat:"Root",m:"to touch",s:"contact, tactile"},
+{n:134,type:"Root",w:"tax",pos:"Root",cat:"Root",m:"arrangement",s:"syntax, taxonomy, ataxia"},
+{n:135,type:"Root",w:"tele",pos:"Root",cat:"Root",m:"far",s:"television, telephone, telescope, telegraph"},
+{n:136,type:"Root",w:"tort",pos:"Root",cat:"Root",m:"twist",s:"contort, distort, retort"},
+{n:137,type:"Prefix",w:"trans",pos:"Prefix",cat:"Prefix",m:"across, through",s:"transform, transaction, translate, transport"},
+{n:138,type:"Prefix",w:"un",pos:"Prefix",cat:"Prefix",m:"not",s:"unfair, unable, unfriendly, uncontrollable"},
+{n:139,type:"Prefix",w:"uni",pos:"Prefix",cat:"Prefix",m:"one",s:"unicycle, united, unison"},
+{n:140,type:"Root",w:"vac",pos:"Root",cat:"Root",m:"empty",s:"vacuum, vacant, evacuate"},
+{n:141,type:"Root",w:"viv/vit",pos:"Root",cat:"Root",m:"life",s:"vitality, vivacious"},
+{n:142,type:"Root",w:"vor (vour)",pos:"Root",cat:"Root",m:"eat",s:"devour, voracious, carnivore, herbivore"},
+{n:143,type:"Root",w:"xen",pos:"Root",cat:"Root",m:"foreign",s:"xenocide, xenophobic, xenophile"}
+];
+
 let progress = [];
 let currentQueue = [];
 let currentIndex = 0;
@@ -509,17 +674,64 @@ let simCorrect = 0;
 
 let RESET_AT = 0;
 function emptyWord(){ return {streak:0, m:0, t:0}; }
+
+const WORD_N = 170;
+const ROOT_N = ROOTS.length; // 143
+let deck = 'words'; // 'words' | 'roots'
+let rootsFilter = 'all'; // 'all' | 'Root' | 'Prefix' | 'Suffix'
+let rootProgress = [];
+let ROOTS_RESET_AT = 0;
+
+function curItems(){ return deck === 'words' ? WORDS : ROOTS; }
+function curProg(){ return deck === 'words' ? progress : rootProgress; }
+function curN(){ return deck === 'words' ? WORD_N : ROOT_N; }
+function sensePrefix(){ return deck === 'words' ? 'Sense: ' : 'Examples: '; }
+function unitName(plural){
+  if (deck === 'words') return plural ? 'words' : 'word';
+  return plural ? 'cards' : 'card';
+}
+function activeIds(){
+  if (deck === 'words') return [...Array(WORD_N).keys()];
+  if (rootsFilter === 'all') return [...Array(ROOT_N).keys()];
+  return ROOTS.map((c,i) => c.type === rootsFilter ? i : -1).filter(i => i >= 0);
+}
+function dayChunkSize(n){ return Math.max(1, Math.ceil(n / 5)); }
+
 function normProg(arr){
-  const out = Array(170).fill(null).map(emptyWord);
+  const out = Array(WORD_N).fill(null).map(emptyWord);
   if (!Array.isArray(arr)) return out;
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < WORD_N; i++) {
     const x = arr[i] || {};
     out[i] = {streak:+x.streak||0, m:+x.m||0, t:+x.t||0};
   }
   return out;
 }
+function normRootProg(src){
+  const out = Array(ROOT_N).fill(null).map(emptyWord);
+  if (!src) return out;
+  if (Array.isArray(src)) {
+    for (let i = 0; i < ROOT_N; i++) {
+      const x = src[i] || {};
+      out[i] = {streak:+x.streak||0, m:+x.m||0, t:+x.t||0};
+    }
+    return out;
+  }
+  if (typeof src === 'object') {
+    for (let i = 0; i < ROOT_N; i++) {
+      const x = src['root:'+(i+1)] || src[String(i+1)] || src[i] || {};
+      out[i] = {streak:+x.streak||0, m:+x.m||0, t:+x.t||0};
+    }
+  }
+  return out;
+}
+function rootsMap(arr){
+  const o = {};
+  for (let i = 0; i < ROOT_N; i++) o['root:'+(i+1)] = arr[i] || emptyWord();
+  return o;
+}
 function loadProgress() {
   try { RESET_AT = +localStorage.getItem('satVocabResetAt') || 0; } catch(e) { RESET_AT = 0; }
+  try { ROOTS_RESET_AT = +localStorage.getItem('satVocabRootsResetAt') || 0; } catch(e) { ROOTS_RESET_AT = 0; }
   let saved = null;
   try { saved = localStorage.getItem('satVocabProgressV2'); } catch(e) {}
   if (saved) {
@@ -527,17 +739,36 @@ function loadProgress() {
   } else {
     progress = normProg(null);
   }
+  let rsaved = null;
+  try { rsaved = localStorage.getItem('satVocabRootsProgress'); } catch(e) {}
+  if (rsaved) {
+    try { rootProgress = normRootProg(JSON.parse(rsaved)); } catch(e) { rootProgress = normRootProg(null); }
+  } else {
+    rootProgress = normRootProg(null);
+  }
+  try {
+    const d = localStorage.getItem('satVocabDeck');
+    if (d === 'roots' || d === 'words') deck = d;
+  } catch(e) {}
+  try {
+    const f = localStorage.getItem('satVocabRootsFilter');
+    if (f === 'all' || f === 'Root' || f === 'Prefix' || f === 'Suffix') rootsFilter = f;
+  } catch(e) {}
+  updateDeckUI();
   updateProgress();
 }
 
 function saveProgress() {
   try { localStorage.setItem('satVocabProgressV2', JSON.stringify(progress)); } catch(e) {}
   try { localStorage.setItem('satVocabResetAt', String(RESET_AT||0)); } catch(e) {}
+  try { localStorage.setItem('satVocabRootsProgress', JSON.stringify(rootProgress)); } catch(e) {}
+  try { localStorage.setItem('satVocabRootsResetAt', String(ROOTS_RESET_AT||0)); } catch(e) {}
   updateProgress();
   try { syncHook(); } catch(e) {}
 }
 function bump(id, knew){
-  const p = progress[id];
+  const p = curProg()[id];
+  if (!p) return;
   if (knew) p.streak++;
   else { p.streak = 0; p.m++; }
   p.t = Date.now();
@@ -545,18 +776,105 @@ function bump(id, knew){
 }
 
 function updateProgress() {
-  const mastered = progress.filter(p => p.streak >= 3).length;
-  document.getElementById('bar').style.width = (mastered / 170 * 100) + '%';
-  document.getElementById('progtext').textContent = mastered + ' / 170 mastered (3 in a row)';
+  const ids = activeIds();
+  const prog = curProg();
+  const mastered = ids.filter(i => prog[i] && prog[i].streak >= 3).length;
+  const total = ids.length || 1;
+  const bar = document.getElementById('bar');
+  if (bar) bar.style.width = (mastered / total * 100) + '%';
+  const label = document.getElementById('progtext');
+  if (!label) return;
+  if (deck === 'words') {
+    label.textContent = mastered + ' / ' + WORD_N + ' mastered (3 in a row)';
+  } else {
+    const scope = rootsFilter === 'all' ? 'cards' : (rootsFilter === 'Root' ? 'roots' : rootsFilter === 'Prefix' ? 'prefixes' : 'suffixes');
+    label.textContent = mastered + ' / ' + ids.length + ' ' + scope + ' mastered (3 in a row)';
+  }
+}
+
+function updateDeckUI(){
+  const wBtn = document.getElementById('deck-words');
+  const rBtn = document.getElementById('deck-roots');
+  if (wBtn) wBtn.classList.toggle('on', deck === 'words');
+  if (rBtn) rBtn.classList.toggle('on', deck === 'roots');
+  const filters = document.getElementById('type-filters');
+  if (filters) {
+    if (deck === 'roots') filters.classList.add('show');
+    else filters.classList.remove('show');
+    filters.querySelectorAll('button[data-f]').forEach(btn => {
+      const f = btn.getAttribute('data-f');
+      btn.classList.toggle('on', f === rootsFilter);
+      const n = f === 'all' ? ROOT_N : ROOTS.filter(c => c.type === f).length;
+      const names = {all:'All', Root:'Roots', Prefix:'Prefixes', Suffix:'Suffixes'};
+      btn.textContent = (names[f] || f) + ' (' + n + ')';
+    });
+  }
+  const sim = document.getElementById('similar-btn');
+  if (sim) {
+    if (deck === 'roots') sim.classList.add('hide');
+    else sim.classList.remove('hide');
+  }
+  const rev = document.getElementById('btn-reverse');
+  if (rev) rev.textContent = deck === 'words' ? 'Reverse Mode (meaning → word)' : 'Reverse Mode (meaning → affix)';
+  const weak = document.getElementById('btn-weak');
+  if (weak) weak.textContent = deck === 'words' ? 'Weak Words (missed ≥1)' : 'Weak Cards (missed ≥1)';
+  const wh = document.getElementById('weak-heading');
+  if (wh) wh.textContent = deck === 'words' ? 'Weak Words' : 'Weak Cards';
+  const drill = document.getElementById('btn-drill-weak');
+  if (drill) drill.textContent = deck === 'words' ? 'Drill All Weak Words' : 'Drill All Weak Cards';
+  const qAll = document.getElementById('quiz-all-btn');
+  const n = activeIds().length;
+  if (qAll) {
+    qAll.textContent = 'All ' + n;
+    qAll.onclick = () => startQuiz(n);
+  }
+  // Hide quiz length buttons that exceed the filtered set
+  document.querySelectorAll('#quizmenu .quiz-len button').forEach(btn => {
+    if (btn.id === 'quiz-all-btn') return;
+    const want = parseInt(btn.textContent, 10);
+    btn.style.display = (!isNaN(want) && want <= n) ? '' : 'none';
+  });
+  const qh = document.getElementById('quiz-hint');
+  if (qh) qh.textContent = deck === 'words'
+    ? 'Wrong answers come from words with the same part of speech.'
+    : 'Wrong answers come from the same type (root, prefix, or suffix) when possible.';
+  const foot = document.getElementById('site-footer');
+  if (foot) foot.textContent = '170 words + 143 roots, prefixes & suffixes · works offline · optional cloud sync';
+  const dayHint = document.getElementById('day-hint');
+  if (dayHint) dayHint.textContent = 'Or pick a day (new set + previous missed)';
+}
+
+function setDeck(d){
+  if (d !== 'words' && d !== 'roots') return;
+  deck = d;
+  try { localStorage.setItem('satVocabDeck', d); } catch(e) {}
+  updateDeckUI();
+  updateProgress();
+  showMenu();
+}
+function setRootsFilter(f){
+  if (!['all','Root','Prefix','Suffix'].includes(f)) return;
+  rootsFilter = f;
+  try { localStorage.setItem('satVocabRootsFilter', f); } catch(e) {}
+  updateDeckUI();
+  updateProgress();
+  buildDayButtons();
 }
 
 function confirmReset() {
-  if (confirm('Reset ALL progress? This cannot be undone.')) {
-    RESET_AT = Date.now();
-    progress = normProg(null);
+  const name = deck === 'words' ? 'the Words deck' : 'the Roots & Affixes deck';
+  const keep = deck === 'words' ? 'Roots progress will be kept.' : 'Word progress will be kept.';
+  if (confirm('Reset progress for ' + name + '? ' + keep + ' This cannot be undone.')) {
+    if (deck === 'words') {
+      RESET_AT = Date.now();
+      progress = normProg(null);
+    } else {
+      ROOTS_RESET_AT = Date.now();
+      rootProgress = normRootProg(null);
+    }
     saveProgress();
     wipeCloud();
-    alert('Progress reset.');
+    alert('Progress reset for ' + name + '.');
     showMenu();
   }
 }
@@ -564,16 +882,25 @@ function confirmReset() {
 function showMenu() {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('menu').classList.add('active');
+  updateDeckUI();
+  updateProgress();
   buildDayButtons();
   renderSyncCard();
 }
 
 function buildDayButtons() {
   const cont = document.getElementById('day-buttons');
+  if (!cont) return;
   cont.innerHTML = '';
   for (let d = 1; d <= 5; d++) {
     const btn = document.createElement('button');
-    btn.textContent = 'Day ' + d;
+    const ids = activeIds();
+    const size = dayChunkSize(ids.length);
+    const start = (d - 1) * size;
+    const end = Math.min(start + size, ids.length);
+    const n = Math.max(0, end - start);
+    btn.textContent = n ? ('Day ' + d + ' (' + n + ')') : ('Day ' + d);
+    btn.disabled = n === 0;
     btn.onclick = () => startDay(d);
     cont.appendChild(btn);
   }
@@ -588,27 +915,24 @@ function shuffle(arr) {
 }
 
 function getTodayDay() {
-  // Cycle days based on date (simple daily rotation)
   const d = new Date();
   return (d.getDate() % 5) + 1;
 }
 
 function startToday() {
+  const ids = activeIds();
+  const size = dayChunkSize(ids.length);
   const day = getTodayDay();
-  const start = (day - 1) * 34;
-  const end = Math.min(start + 34, 170);
-  let ids = new Set();
-  // new words for today
-  for (let i = start; i < end; i++) ids.add(i);
-  // all weak (missed at least once)
-  for (let i = 0; i < 170; i++) {
-    if (progress[i].m > 0) ids.add(i);
-  }
-  // all due (not yet mastered)
-  for (let i = 0; i < 170; i++) {
-    if (progress[i].streak < 3) ids.add(i);
-  }
-  currentQueue = shuffle(Array.from(ids));
+  const start = (day - 1) * size;
+  const end = Math.min(start + size, ids.length);
+  const chosen = new Set();
+  for (let i = start; i < end; i++) chosen.add(ids[i]);
+  const prog = curProg();
+  ids.forEach(i => {
+    if (prog[i] && prog[i].m > 0) chosen.add(i);
+    if (prog[i] && prog[i].streak < 3) chosen.add(i);
+  });
+  currentQueue = shuffle(Array.from(chosen));
   currentIndex = 0;
   currentMode = 'study';
   flipped = false;
@@ -618,14 +942,17 @@ function startToday() {
 }
 
 function startDay(day) {
-  const start = (day - 1) * 34;
-  const end = Math.min(start + 34, 170);
-  let ids = [];
-  for (let i = start; i < end; i++) ids.push(i);
+  const ids = activeIds();
+  const size = dayChunkSize(ids.length);
+  const start = (day - 1) * size;
+  const end = Math.min(start + size, ids.length);
+  let queue = [];
+  for (let i = start; i < end; i++) queue.push(ids[i]);
+  const prog = curProg();
   for (let i = 0; i < start; i++) {
-    if (progress[i].m > 0) ids.push(i);
+    if (prog[ids[i]] && prog[ids[i]].m > 0) queue.push(ids[i]);
   }
-  currentQueue = shuffle(ids);
+  currentQueue = shuffle(queue);
   currentIndex = 0;
   currentMode = 'study';
   flipped = false;
@@ -641,11 +968,13 @@ function showCard() {
     return;
   }
   const id = currentQueue[currentIndex];
-  const word = WORDS[id];
+  const word = curItems()[id];
   document.getElementById('front-text').textContent = word.w;
   document.getElementById('front-pos').textContent = word.pos;
   document.getElementById('back-meaning').textContent = word.m;
-  document.getElementById('back-sense').textContent = 'Sense: ' + word.s;
+  const sense = document.getElementById('back-sense');
+  if (word.s) sense.textContent = sensePrefix() + word.s;
+  else sense.textContent = '';
   document.getElementById('card').classList.remove('flipped');
   flipped = false;
   document.getElementById('session-info').textContent = `Card ${currentIndex + 1} of ${currentQueue.length}`;
@@ -663,7 +992,6 @@ function answer(knew) {
     bump(id, true);
   } else {
     bump(id, false);
-    // reinsert sooner
     const insertAt = Math.min(currentIndex + 3, currentQueue.length);
     currentQueue.splice(insertAt, 0, id);
   }
@@ -677,7 +1005,7 @@ function endSession() {
 
 function startMode(mode) {
   if (mode === 'reverse') {
-    currentQueue = shuffle([...Array(170).keys()]);
+    currentQueue = shuffle(activeIds().slice());
     currentIndex = 0;
     currentMode = 'reverse';
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -693,33 +1021,57 @@ function showReverse() {
     return;
   }
   const id = currentQueue[currentIndex];
-  document.getElementById('rev-meaning').textContent = WORDS[id].m;
-  document.getElementById('rev-sense').textContent = 'Sense: ' + WORDS[id].s;
+  const item = curItems()[id];
+  document.getElementById('rev-meaning').textContent = item.m;
+  document.getElementById('rev-sense').textContent = item.s ? (sensePrefix() + item.s) : '';
   document.getElementById('rev-input').value = '';
   document.getElementById('rev-result').textContent = '';
   document.getElementById('rev-choices').innerHTML = '';
+  const hint = document.querySelector('#reverse .hint');
+  if (hint) hint.textContent = deck === 'words' ? 'type the word below' : 'type the affix below';
+  const input = document.getElementById('rev-input');
+  if (input) input.placeholder = deck === 'words' ? 'Type the word...' : 'Type the affix...';
   document.getElementById('rev-info').textContent = `Reverse ${currentIndex + 1} of ${currentQueue.length}`;
+}
+
+function normalizeAnswer(s){
+  return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+}
+function answersMatch(typed, correct){
+  const t = normalizeAnswer(typed);
+  const c = normalizeAnswer(correct);
+  if (t === c) return true;
+  if (deck !== 'roots') return false;
+  const aliases = new Set([c, c.replace(/^-/, '')]);
+  c.split(/[(),\/]+/).forEach(part => {
+    const p = part.trim().replace(/^-/, '');
+    if (p) aliases.add(p);
+  });
+  return aliases.has(t) || aliases.has(t.replace(/^-/, ''));
 }
 
 function checkReverse() {
   const id = currentQueue[currentIndex];
-  const typed = document.getElementById('rev-input').value.trim().toLowerCase();
-  const correct = WORDS[id].w.toLowerCase();
-  const isCorrect = typed === correct;
-  document.getElementById('rev-result').innerHTML = isCorrect 
-    ? '<span style="color:#4caf50">Correct!</span>' 
-    : `<span style="color:#f44336">Wrong. It was: ${WORDS[id].w}</span>`;
+  const typed = document.getElementById('rev-input').value;
+  const correct = curItems()[id].w;
+  const isCorrect = answersMatch(typed, correct);
+  document.getElementById('rev-result').innerHTML = isCorrect
+    ? '<span style="color:#4caf50">Correct!</span>'
+    : `<span style="color:#f44336">Wrong. It was: ${esc(correct)}</span>`;
   bump(id, isCorrect);
   setTimeout(() => { currentIndex++; showReverse(); }, 1200);
 }
 
 function showReverseChoices() {
   const id = currentQueue[currentIndex];
-  const correct = WORDS[id].w;
+  const items = curItems();
+  const correct = items[id].w;
+  const pool = activeIds().map(i => items[i].w);
   let opts = [correct];
-  while (opts.length < 4) {
-    const r = WORDS[Math.floor(Math.random()*170)].w;
-    if (!opts.includes(r)) opts.push(r);
+  let guard = 0;
+  while (opts.length < 4 && guard++ < 80) {
+    const r = pool[Math.floor(Math.random()*pool.length)];
+    if (r && !opts.includes(r)) opts.push(r);
   }
   shuffle(opts);
   const cont = document.getElementById('rev-choices');
@@ -743,12 +1095,15 @@ function showReverseChoices() {
 }
 
 function showQuizMenu() {
+  updateDeckUI();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('quizmenu').classList.add('active');
 }
 
 function startQuiz(n) {
-  quizQuestions = shuffle([...Array(170).keys()]).slice(0, n);
+  const ids = activeIds();
+  const take = n && n > 0 ? Math.min(n, ids.length) : ids.length;
+  quizQuestions = shuffle(ids.slice()).slice(0, take);
   quizIndex = 0;
   quizCorrect = 0;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -767,24 +1122,21 @@ function showQuizQuestion() {
     return;
   }
   const id = quizQuestions[quizIndex];
-  const word = WORDS[id];
+  const items = curItems();
+  const word = items[id];
   document.getElementById('quiz-word').textContent = word.w;
   document.getElementById('quiz-pos').textContent = word.pos;
   document.getElementById('quiz-info').textContent = `Question ${quizIndex + 1} of ${quizQuestions.length}`;
   const correct = word.m;
   const cat = word.cat;
-  // same POS category for wrong answers
-  const same = WORDS.map((w, i) => ({w, i})).filter(x => x.w.cat === cat && x.i !== id);
+  const same = items.map((w, i) => ({w, i})).filter(x => x.w.cat === cat && x.i !== id);
+  const others = items.map((w, i) => ({w, i})).filter(x => x.i !== id);
   let opts = [correct];
-  const pool = same.length >= 3 ? same : WORDS.map((w, i) => ({w, i})).filter(x => x.i !== id);
-  while (opts.length < 4 && pool.length) {
+  const pool = same.length >= 3 ? same : others;
+  let guard = 0;
+  while (opts.length < 4 && pool.length && guard++ < 200) {
     const r = pool[Math.floor(Math.random() * pool.length)];
     if (!opts.includes(r.w.m)) opts.push(r.w.m);
-  }
-  // fallback if not enough
-  while (opts.length < 4) {
-    const r = WORDS[Math.floor(Math.random()*170)].m;
-    if (!opts.includes(r)) opts.push(r);
   }
   shuffle(opts);
   const cont = document.getElementById('quiz-choices');
@@ -809,11 +1161,12 @@ function showQuizQuestion() {
 }
 
 function startSimilar() {
+  if (deck !== 'words') { showMenu(); return; }
   simQuestions = [];
   SIM_GROUPS.forEach(g => {
     g.forEach(idx => simQuestions.push({group: g, correct: idx}));
   });
-  simQuestions = shuffle(simQuestions).slice(0, 20); // reasonable length
+  simQuestions = shuffle(simQuestions).slice(0, 20);
   simIndex = 0;
   simCorrect = 0;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -861,14 +1214,17 @@ function showWeak() {
   const list = document.getElementById('weak-list');
   list.innerHTML = '';
   const weak = [];
-  progress.forEach((p, i) => { if (p.m > 0) weak.push(i); });
+  const prog = curProg();
+  const items = curItems();
+  activeIds().forEach(i => { if (prog[i] && prog[i].m > 0) weak.push(i); });
   if (weak.length === 0) {
-    list.innerHTML = '<p style="text-align:center;color:#aaa;">No weak words yet. Keep studying!</p>';
+    list.innerHTML = '<p style="text-align:center;color:#aaa;">No weak ' + unitName(true) + ' yet. Keep studying!</p>';
   } else {
     weak.forEach(i => {
       const div = document.createElement('div');
       div.className = 'weak-item';
-      div.innerHTML = `<strong>${WORDS[i].w}</strong> <span style="color:#888;font-size:0.85rem;">${WORDS[i].pos}</span><br><span style="color:#aaa;font-size:0.9rem;">${WORDS[i].m}</span> <small style="float:right;color:#888;">missed ${progress[i].m}x · streak ${progress[i].streak}</small>`;
+      const extra = deck === 'roots' && items[i].s ? (' · ' + items[i].s) : '';
+      div.innerHTML = `<strong>${esc(items[i].w)}</strong> <span style="color:#888;font-size:0.85rem;">${esc(items[i].pos)}</span><br><span style="color:#aaa;font-size:0.9rem;">${esc(items[i].m)}${esc(extra)}</span> <small style="float:right;color:#888;">missed ${prog[i].m}x · streak ${prog[i].streak}</small>`;
       div.onclick = () => {
         currentQueue = [i];
         currentIndex = 0;
@@ -886,8 +1242,9 @@ function showWeak() {
 
 function drillWeak() {
   const weak = [];
-  progress.forEach((p, i) => { if (p.m > 0) weak.push(i); });
-  if (weak.length === 0) { alert('No weak words!'); return; }
+  const prog = curProg();
+  activeIds().forEach(i => { if (prog[i] && prog[i].m > 0) weak.push(i); });
+  if (weak.length === 0) { alert('No weak ' + unitName(true) + '!'); return; }
   currentQueue = shuffle(weak);
   currentIndex = 0;
   currentMode = 'study';
@@ -896,10 +1253,19 @@ function drillWeak() {
   showCard();
 }
 
+function exportPayload(){
+  return {
+    v: 2,
+    words: progress,
+    roots: rootProgress,
+    resetAt: RESET_AT||0,
+    rootsResetAt: ROOTS_RESET_AT||0
+  };
+}
 function showExport() {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('export').classList.add('active');
-  document.getElementById('export-code').value = btoa(JSON.stringify(progress));
+  document.getElementById('export-code').value = btoa(unescape(encodeURIComponent(JSON.stringify(exportPayload()))));
   document.getElementById('import-code').value = '';
 }
 
@@ -914,17 +1280,43 @@ function doImport() {
   const code = document.getElementById('import-code').value.trim();
   if (!code) { alert('Paste a code first.'); return; }
   try {
-    const data = JSON.parse(atob(code));
-    if (Array.isArray(data) && data.length === 170) {
-      const now = Date.now();
+    let raw;
+    try { raw = decodeURIComponent(escape(atob(code))); } catch(e) { raw = atob(code); }
+    const data = JSON.parse(raw);
+    const now = Date.now();
+    if (Array.isArray(data) && data.length === WORD_N) {
       progress = normProg(data);
       progress.forEach(p => { p.t = now; });
       saveProgress();
+      alert('Word progress imported. Roots progress was left as it is.');
+      showMenu();
+      return;
+    }
+    if (Array.isArray(data) && data.length === ROOT_N) {
+      rootProgress = normRootProg(data);
+      rootProgress.forEach(p => { p.t = now; });
+      saveProgress();
+      alert('Roots progress imported. Word progress was left as it is.');
+      showMenu();
+      return;
+    }
+    if (data && typeof data === 'object' && (data.words || data.roots)) {
+      if (data.words) {
+        progress = normProg(data.words);
+        progress.forEach(p => { if (!p.t) p.t = now; });
+      }
+      if (data.roots) {
+        rootProgress = normRootProg(data.roots);
+        rootProgress.forEach(p => { if (!p.t) p.t = now; });
+      }
+      if (data.resetAt != null) RESET_AT = +data.resetAt || RESET_AT;
+      if (data.rootsResetAt != null) ROOTS_RESET_AT = +data.rootsResetAt || ROOTS_RESET_AT;
+      saveProgress();
       alert('Progress imported successfully!');
       showMenu();
-    } else {
-      alert('Invalid code (wrong length).');
+      return;
     }
+    alert('Invalid code (unrecognized format).');
   } catch (e) {
     alert('Invalid code. Make sure you pasted the full export string.');
   }
@@ -949,25 +1341,36 @@ function pickWord(L,C){
   if(lm>cm) return a;
   return {streak:Math.max(+a.streak||0,+b.streak||0), m:lm, t:Math.max(lt,ct)};
 }
-function syncMerge(c){
-  const resetAt=Math.max(RESET_AT||0, +(c&&c.resetAt)||0);
-  const cw=(c&&(c.words||c.prog))||[];
+function mergeArr(localArr, cloudArr, n, resetAt){
   const out=[];
-  for(let i=0;i<170;i++){
-    const p=pickWord(progress[i], cw[i]);
+  for(let i=0;i<n;i++){
+    const p=pickWord(localArr[i], cloudArr[i]);
     const t=+p.t||0;
     if(resetAt && t<=resetAt) out.push(emptyWord());
     else out.push({streak:+p.streak||0, m:+p.m||0, t:t});
   }
-  return {words:out, resetAt:resetAt};
+  return out;
 }
-function syncDoc(){ return {v:1, app:APPKEY, words:progress, resetAt:RESET_AT||0}; }
+function syncMerge(c){
+  const resetAt=Math.max(RESET_AT||0, +(c&&c.resetAt)||0);
+  const rootsResetAt=Math.max(ROOTS_RESET_AT||0, +(c&&c.rootsResetAt)||0);
+  const cw=(c&&(c.words||c.prog))||[];
+  const words=mergeArr(progress, cw, WORD_N, resetAt);
+  const roots=mergeArr(rootProgress, normRootProg(c&&c.roots), ROOT_N, rootsResetAt);
+  return {words, resetAt, roots, rootsResetAt};
+}
+function syncDoc(){
+  return {v:1, app:APPKEY, words:progress, resetAt:RESET_AT||0, roots:rootsMap(rootProgress), rootsResetAt:ROOTS_RESET_AT||0};
+}
+function localSnap(){ return [progress, RESET_AT||0, rootProgress, ROOTS_RESET_AT||0]; }
+function mergeSnap(m){ return [m.words, m.resetAt||0, m.roots, m.rootsResetAt||0]; }
+function cloudSnap(c){ return [c.words||c.prog, c.resetAt||0, normRootProg(c&&c.roots), c.rootsResetAt||0]; }
 function syncSet(t){ SSTATUS=t; const el=document.getElementById('sy-st'); if(el) el.textContent=t; }
 function renderSyncCard(){
   const box=document.getElementById('sync-card'); if(!box) return;
   let h='<h2>Cloud sync <span class="sub">(optional)</span></h2><p class="sub" id="sy-st">'+esc(SSTATUS)+'</p>';
   if(SUSER){
-    h+='<p class="sub">Signed in as <b>'+esc(SUSER.email||'')+'</b>. Use the same email and password as the English and Math question banks. Progress saves to the cloud automatically and loads on every device you sign in on.</p><div class="sync-row"><button id="sy-now">Sync now</button><button class="secondary" id="sy-pw">Change password</button><button class="secondary" id="sy-out">Sign out</button></div>';
+    h+='<p class="sub">Signed in as <b>'+esc(SUSER.email||'')+'</b>. Use the same email and password as the English and Math question banks. Progress saves to the cloud automatically and loads on every device you sign in on. Words and Roots & Affixes each keep their own progress.</p><div class="sync-row"><button id="sy-now">Sync now</button><button class="secondary" id="sy-pw">Change password</button><button class="secondary" id="sy-out">Sign out</button></div>';
   } else {
     h+='<p class="sub">Works fully without signing in. Sign in with the same email and password as the English and Math question banks to sync across devices.</p><form id="sy-form"><div class="sync-row"><input id="sy-em" type="email" autocomplete="username" placeholder="Email"><input id="sy-pwd" type="password" autocomplete="current-password" placeholder="Password"><button class="success" type="submit" id="sy-in">Sign in</button></div></form>';
   }
@@ -996,16 +1399,19 @@ async function syncNow(){
     let needPush=true, applied=false;
     if(r.data&&r.data.data){
       const c=r.data.data, m=syncMerge(c);
-      const localChanged=stable([m.words,m.resetAt])!==stable([progress,RESET_AT||0]);
+      const localChanged=stable(mergeSnap(m))!==stable(localSnap());
       if(localChanged){
         progress=normProg(m.words); RESET_AT=m.resetAt||0;
+        rootProgress=normRootProg(m.roots); ROOTS_RESET_AT=m.rootsResetAt||0;
         SDIRTY=false;
         try { localStorage.setItem('satVocabProgressV2', JSON.stringify(progress)); } catch(e) {}
         try { localStorage.setItem('satVocabResetAt', String(RESET_AT||0)); } catch(e) {}
+        try { localStorage.setItem('satVocabRootsProgress', JSON.stringify(rootProgress)); } catch(e) {}
+        try { localStorage.setItem('satVocabRootsResetAt', String(ROOTS_RESET_AT||0)); } catch(e) {}
         updateProgress();
         applied=true;
       }
-      needPush=stable([progress,RESET_AT||0])!==stable([c.words||c.prog,c.resetAt||0]);
+      needPush=stable(localSnap())!==stable(cloudSnap(c));
     }
     if(needPush){
       const row={user_id:SUSER.id,app:APPKEY,data:syncDoc(),updated_at:new Date().toISOString()};
@@ -1013,7 +1419,7 @@ async function syncNow(){
       else { const i=await sb.from('progress').insert(row); if(i.error){ if(i.error.code==='23505')SAGAIN=true; else throw i.error; } else SUPD=row.updated_at; }
     } else if(r.data) SUPD=r.data.updated_at;
     SDIRTY=SAGAIN;
-    if(applied){ if(document.getElementById('menu').classList.contains('active')) { buildDayButtons(); } toast('Progress synced from cloud'); }
+    if(applied){ if(document.getElementById('menu').classList.contains('active')) { buildDayButtons(); updateDeckUI(); } toast('Progress synced from cloud'); }
     syncSet('Synced ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
   }catch(e){ syncSet('Sync problem ('+((e&&e.message)||e)+'). Your progress is safe on this device; will retry.'); }
   SBUSY=false; if(SAGAIN){SAGAIN=false;setTimeout(syncNow,800);}
@@ -1026,8 +1432,10 @@ function syncFlush(){
 }
 async function wipeCloud(){
   if(!sb||!SUSER)return;
-  try{ const doc={v:1,app:APPKEY,words:normProg(null),resetAt:RESET_AT||Date.now()};
-    await sb.from('progress').upsert({user_id:SUSER.id,app:APPKEY,data:doc,updated_at:new Date().toISOString()},{onConflict:'user_id,app'}); }catch(e){}
+  try{
+    const doc=syncDoc();
+    await sb.from('progress').upsert({user_id:SUSER.id,app:APPKEY,data:doc,updated_at:new Date().toISOString()},{onConflict:'user_id,app'});
+  }catch(e){}
 }
 async function syncInit(){
   window.addEventListener('pagehide',syncFlush);
