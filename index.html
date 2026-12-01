@@ -190,11 +190,11 @@ footer { text-align: center; font-size: 0.75rem; color: #555; margin-top: 30px; 
 <div id="app">
   <h1>SAT Vocab Flashcards</h1>
   <div class="deck-switch" id="deck-switch">
-    <button type="button" id="deck-words" class="on" onclick="setDeck('words')">Words (170)</button>
+    <button type="button" id="deck-words" class="on" onclick="setDeck('words')">Words (202)</button>
     <button type="button" id="deck-roots" onclick="setDeck('roots')">Roots &amp; Affixes (143)</button>
   </div>
   <div class="progress-container"><div class="progress-bar" id="bar"></div></div>
-  <div id="progtext">0/170 mastered</div>
+  <div id="progtext">0/202 mastered</div>
 
   <!-- MENU -->
   <div id="menu" class="screen active">
@@ -283,7 +283,7 @@ footer { text-align: center; font-size: 0.75rem; color: #555; margin-top: 30px; 
       <button onclick="startQuiz(10)">10</button>
       <button onclick="startQuiz(25)">25</button>
       <button onclick="startQuiz(50)">50</button>
-      <button id="quiz-all-btn" onclick="startQuiz(0)">All 170</button>
+      <button id="quiz-all-btn" onclick="startQuiz(0)">All 202</button>
     </div>
     <p id="quiz-hint" style="text-align:center;color:#aaa;margin:12px 0;">Wrong answers come from words with the same part of speech.</p>
     <button class="secondary" onclick="showMenu()">Back</button>
@@ -322,7 +322,7 @@ footer { text-align: center; font-size: 0.75rem; color: #555; margin-top: 30px; 
   </div>
 </div>
 <div id="toast"></div>
-<footer id="site-footer">170 words + 143 roots, prefixes &amp; suffixes · works offline · optional cloud sync</footer>
+<footer id="site-footer">202 words + 143 roots, prefixes &amp; suffixes · works offline · optional cloud sync</footer>
 
 <script>
 const WORDS = [
@@ -495,7 +495,39 @@ const WORDS = [
 {w:"untenable",pos:"adj.",cat:"adj",m:"impossible to defend",s:"a classification that new evidence overturned"},
 {w:"upended",pos:"v.",cat:"v",m:"turned upside down; overturned",s:"a shift that overturns an old approach"},
 {w:"varies from",pos:"v. phr.",cat:"v",m:"differs from",s:"a crop unlike its wild ancestor"},
-{w:"vulnerability",pos:"n.",cat:"n",m:"weakness; exposure to harm",s:"a risky dependence on scarce supply"}
+{w:"vulnerability",pos:"n.",cat:"n",m:"weakness; exposure to harm",s:"a risky dependence on scarce supply"},
+{w:"ameliorate",pos:"v.",cat:"v",m:"make better; lessen a bad effect",s:"features that soften a robot's unnatural look"},
+{w:"analogous",pos:"adj.",cat:"adj",m:"alike in an important way",s:"two sinkholes that form in a similar way"},
+{w:"attest to",pos:"v. phr.",cat:"v",m:"provide evidence of; bear witness to",s:"everyday objects that show shifts in culture"},
+{w:"attrition",pos:"n.",cat:"n",m:"gradual loss of people from a group",s:"participants who drop out of a long study"},
+{w:"defied",pos:"v.",cat:"v",m:"resisted; withstood attempts to overcome",s:"a conjecture that resisted proof for centuries"},
+{w:"denotes",pos:"v.",cat:"v",m:"indicates; is a sign of",s:"a title that signals a distinctive food culture"},
+{w:"detected",pos:"v.",cat:"v",m:"noticed and identified",s:"a program that spotted sidewalks in aerial photos"},
+{w:"discerning",pos:"adj.",cat:"adj",m:"showing careful, good judgment",s:"a short anthology made stronger by its careful selection"},
+{w:"dynamic",pos:"adj.",cat:"adj",m:"constantly changing or evolving",s:"a river delta whose channels keep changing shape"},
+{w:"eliciting",pos:"v.",cat:"v",m:"drawing out; bringing forth",s:"a price rise that unexpectedly brings out new demand"},
+{w:"exhaustiveness",pos:"n.",cat:"n",m:"completeness; covering everything",s:"a study that claimed to be complete but missed many countries"},
+{w:"function",pos:"v.",cat:"v",m:"work; operate",s:"devices that cannot operate without batteries"},
+{w:"imparts",pos:"v.",cat:"v",m:"gives or communicates to others",s:"\"breathes\" bravery = gives it to others"},
+{w:"impact",pos:"n.",cat:"n",m:"effect or influence",s:"how much a scholar's work affects a field"},
+{w:"imperative for",pos:"adj. phr.",cat:"adj",m:"essential to; necessary for",s:"tiny organisms that coastal food webs cannot do without"},
+{w:"inconsistencies",pos:"n.",cat:"n",m:"differences that don't match; variations",s:"particles that differ in size, shape, and material"},
+{w:"jointly",pos:"adv.",cat:"adv",m:"together; shared by more than one",s:"a prize given to two or three people at once"},
+{w:"marks",pos:"v.",cat:"v",m:"makes a visible sign or signature",s:"\"carves\" / \"leaves\" a name = puts a signature on it"},
+{w:"minimal",pos:"adj.",cat:"adj",m:"very small in amount or size",s:"languages with far fewer consonant sounds than usual"},
+{w:"motivated",pos:"v.",cat:"v",m:"driven or prompted by a reason",s:"a painter's choice of pigment prompted by its durability"},
+{w:"myriad",pos:"adj.",cat:"adj",m:"very many; countless",s:"a piece of music open to many interpretations"},
+{w:"orthodox",pos:"adj.",cat:"adj",m:"standard and conventional",s:"familiar literary forms, as opposed to unclassifiable ones"},
+{w:"pondered",pos:"v.",cat:"v",m:"thought about carefully",s:"\"considered\" his power = thought it over"},
+{w:"proponents",pos:"n.",cat:"n",m:"people who support or argue for something",s:"people who argue for modular construction"},
+{w:"realized",pos:"v.",cat:"v",m:"achieved; made actual",s:"a promised air-quality benefit that does not always come about"},
+{w:"remember",pos:"v.",cat:"v",m:"bring back to mind",s:"\"recall\" a dream = bring it back to mind"},
+{w:"salvage",pos:"v.",cat:"v",m:"rescue and preserve from loss",s:"recovering old lunar data so it can still be used"},
+{w:"speculative",pos:"adj.",cat:"adj",m:"based on guesswork, not firm evidence",s:"a debate that lacked firm details until new analysis"},
+{w:"subdued",pos:"adj.",cat:"adj",m:"weak or held down; not strong",s:"oil shocks with almost no effect on a national economy"},
+{w:"undermine",pos:"v.",cat:"v",m:"weaken or undercut",s:"no one can take away these climbers' standing as the first"},
+{w:"uses",pos:"v.",cat:"v",m:"employs; makes use of",s:"a novel that includes Spanish text"},
+{w:"won",pos:"v.",cat:"v",m:"received as a prize or honor",s:"a book receiving a literature award"}
 ];
 
 // Near-synonym groups for the Similar Words quiz (indices)
@@ -675,7 +707,7 @@ let simCorrect = 0;
 let RESET_AT = 0;
 function emptyWord(){ return {streak:0, m:0, t:0}; }
 
-const WORD_N = 170;
+const WORD_N = WORDS.length;
 const ROOT_N = ROOTS.length; // 143
 let deck = 'words'; // 'words' | 'roots'
 let rootsFilter = 'all'; // 'all' | 'Root' | 'Prefix' | 'Suffix'
@@ -795,7 +827,10 @@ function updateProgress() {
 function updateDeckUI(){
   const wBtn = document.getElementById('deck-words');
   const rBtn = document.getElementById('deck-roots');
-  if (wBtn) wBtn.classList.toggle('on', deck === 'words');
+  if (wBtn) {
+    wBtn.classList.toggle('on', deck === 'words');
+    wBtn.textContent = 'Words (' + WORD_N + ')';
+  }
   if (rBtn) rBtn.classList.toggle('on', deck === 'roots');
   const filters = document.getElementById('type-filters');
   if (filters) {
@@ -839,7 +874,7 @@ function updateDeckUI(){
     ? 'Wrong answers come from words with the same part of speech.'
     : 'Wrong answers come from the same type (root, prefix, or suffix) when possible.';
   const foot = document.getElementById('site-footer');
-  if (foot) foot.textContent = '170 words + 143 roots, prefixes & suffixes · works offline · optional cloud sync';
+  if (foot) foot.textContent = WORD_N + ' words + ' + ROOT_N + ' roots, prefixes & suffixes · works offline · optional cloud sync';
   const dayHint = document.getElementById('day-hint');
   if (dayHint) dayHint.textContent = 'Or pick a day (new set + previous missed)';
 }

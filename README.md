@@ -1,6 +1,6 @@
 # SAT vocab flashcards
 
-170 SAT vocabulary words plus 143 roots, prefixes, and suffixes, with flashcards, quizzes, and optional cloud progress sync.
+202 SAT vocabulary words plus 143 roots, prefixes, and suffixes, with flashcards, quizzes, and optional cloud progress sync.
 
 Live site: https://bbqbvo.vercel.app
 
